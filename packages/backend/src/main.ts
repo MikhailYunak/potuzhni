@@ -4,6 +4,7 @@ import 'dotenv/config';
 import cors from 'cors';
 import express from 'express';
 import { businessModelsRouter } from './routes/business-models.js';
+import { mapRouter } from './routes/map.js';
 import { viranRouter } from './routes/viran.js';
 
 const host = process.env.HOST ?? 'localhost';
@@ -19,6 +20,7 @@ app.get('/', (_req, res) => {
 
 app.use('/api/business-models', businessModelsRouter);
 app.use('/api/viran', viranRouter);
+app.use('/api/map', mapRouter);
 
 const server = app.listen(port, host, async (error?: Error) => {
   if (error) {
