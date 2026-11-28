@@ -3,7 +3,6 @@
 import 'dotenv/config';
 import cors from 'cors';
 import express from 'express';
-import { businessModelsRouter } from './routes/business-models.js';
 import { mapRouter } from './routes/map.js';
 import { viranRouter } from './routes/viran.js';
 
@@ -18,7 +17,6 @@ app.get('/', (_req, res) => {
   res.json({ message: 'Hakaton agent API' });
 });
 
-app.use('/api/business-models', businessModelsRouter);
 app.use('/api/viran', viranRouter);
 app.use('/api/map', mapRouter);
 

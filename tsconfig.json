@@ -8,9 +8,6 @@
     },
     {
       "path": "./packages/frontend"
-    },
-    {
-      "path": "./packages/business-models"
     }
   ],
   "compilerOptions": {}
