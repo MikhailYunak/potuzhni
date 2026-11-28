@@ -50,8 +50,6 @@ vite.config.*.timestamp*
 
 /doc
 
-potuzhni-project-brief.md
-
 # Viran dataset (Hugging Face, gated: research licence + personal data, do not commit)
 /data/
 # hf download metadata
