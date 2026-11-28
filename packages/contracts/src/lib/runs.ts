@@ -7,17 +7,13 @@ import { z } from 'zod';
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const timestamp = z.string().datetime({ offset: true });
 
-export const RunRouteSchema = z.enum(['A', 'B']);
-export type RunRoute = z.infer<typeof RunRouteSchema>;
-
 /** What the user asks for: `POST /api/runs` and the CLI `run` flags. */
 export const RunInputSchema = z
   .object({
-    route: RunRouteSchema,
-    /** The company we look for tenders for. Optional for route A, required for B. */
+    /** The company we look for tenders for (optional). */
     supplier: z.string().trim().default(''),
-    /** Products the supplier sells. Route B needs at least one. */
-    catalog: z.array(z.string().trim().min(1)).default([]),
+    /** The product we look for tenders for: from the dataset or typed in (optional). */
+    product: z.string().trim().default(''),
     cpvPrefixes: z
       .array(z.string().regex(/^\d{2,8}$/, 'A CPV prefix has 2–8 digits'))
       .min(1, 'Pick at least one CPV prefix'),
@@ -37,20 +33,6 @@ export const RunInputSchema = z
         message: 'The cutoff C must come after the forecast date a',
       });
     }
-    if (input.route === 'B' && input.supplier === '') {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['supplier'],
-        message: 'Route B needs the supplier',
-      });
-    }
-    if (input.route === 'B' && input.catalog.length === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['catalog'],
-        message: 'Route B needs at least one product',
-      });
-    }
   });
 export type RunInput = z.infer<typeof RunInputSchema>;
 
@@ -64,17 +46,11 @@ export const StepStatusSchema = z.enum([
   'done',
   'skipped',
   'failed',
-  'paused',
 ]);
 export type StepStatus = z.infer<typeof StepStatusSchema>;
 
-/** `run.finished` and `run.error` end a stream; route B pauses on `run.awaiting_export`. */
-export const RunEventTypeSchema = z.enum([
-  'step',
-  'run.awaiting_export',
-  'run.finished',
-  'run.error',
-]);
+/** `run.finished` and `run.error` end a stream. */
+export const RunEventTypeSchema = z.enum(['step', 'run.finished', 'run.error']);
 export type RunEventType = z.infer<typeof RunEventTypeSchema>;
 
 /** One event of `GET /api/runs/:id/events` (SSE). The SSE id is `seq`. */
@@ -90,12 +66,7 @@ export const RunEventSchema = z.object({
 });
 export type RunEvent = z.infer<typeof RunEventSchema>;
 
-export const RunStatusSchema = z.enum([
-  'running',
-  'awaiting_export',
-  'finished',
-  'failed',
-]);
+export const RunStatusSchema = z.enum(['running', 'finished', 'failed']);
 export type RunStatus = z.infer<typeof RunStatusSchema>;
 
 export const VerdictSchema = z.enum([
@@ -117,7 +88,6 @@ export type ReviewVerdict = z.infer<typeof ReviewVerdictSchema>;
 /** An idea for where a purchase comes from. */
 export const HypothesisSchema = z.object({
   id: z.string(),
-  route: RunRouteSchema,
   /** The buyer, or the type of buyer. */
   buyer: z.string(),
   /** The package to be bought, in words. */
@@ -128,12 +98,6 @@ export const HypothesisSchema = z.object({
   expectedSource: z.string(),
   /** What would disprove it. */
   disproof: z.string(),
-  /** Route B only asks the search tool for admitted ideas. */
-  searchDecision: z.enum(['searched', 'skipped', 'not_needed']),
-  searchReason: z.string().nullable(),
-  /** The saved prompt and the search tool's run ID, for route B. */
-  prompt: z.string().nullable().default(null),
-  externalRunId: z.string().nullable().default(null),
 });
 export type Hypothesis = z.infer<typeof HypothesisSchema>;
 
@@ -207,7 +171,7 @@ export const OutcomeSchema = z.object({
 });
 export type Outcome = z.infer<typeof OutcomeSchema>;
 
-/** `GET /api/runs/:id/report`: the stored report, also while a run is paused. */
+/** `GET /api/runs/:id/report`: the stored report, also while the run is going. */
 export const RunReportSchema = z.object({
   runId: z.string(),
   status: RunStatusSchema,

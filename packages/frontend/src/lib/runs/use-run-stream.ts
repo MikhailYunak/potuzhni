@@ -1,4 +1,4 @@
-import type { RunEvent, RunRoute, RunStatus, StepStatus } from '@org/contracts';
+import type { RunEvent, RunStatus, StepStatus } from '@org/contracts';
 import { useEffect, useReducer } from 'react';
 import { subscribeRunEvents } from './runs-api';
 import { RUN_STEPS } from './steps';
@@ -21,14 +21,14 @@ export interface RunStreamState {
 }
 
 type Action =
-  | { type: 'reset'; route: RunRoute; connecting: boolean }
+  | { type: 'reset'; connecting: boolean }
   | { type: 'event'; event: RunEvent }
   | { type: 'lost'; message: string };
 
-function initialState(route: RunRoute, connecting = false): RunStreamState {
+function initialState(connecting = false): RunStreamState {
   return {
     status: connecting ? 'connecting' : 'idle',
-    steps: RUN_STEPS[route].map((step) => ({
+    steps: RUN_STEPS.map((step) => ({
       ...step,
       status: 'waiting',
       message: null,
@@ -68,7 +68,7 @@ function updateStep(
 function reducer(state: RunStreamState, action: Action): RunStreamState {
   switch (action.type) {
     case 'reset':
-      return initialState(action.route, action.connecting);
+      return initialState(action.connecting);
     case 'lost':
       if (state.status === 'finished' || state.status === 'failed') {
         return state;
@@ -85,12 +85,6 @@ function reducer(state: RunStreamState, action: Action): RunStreamState {
             ...next,
             status: 'running',
             steps: updateStep(state.steps, event, event.status),
-          };
-        case 'run.awaiting_export':
-          return {
-            ...next,
-            status: 'awaiting_export',
-            steps: updateStep(state.steps, event, 'paused'),
           };
         case 'run.finished':
           return { ...next, status: 'finished' };
@@ -110,22 +104,19 @@ function reducer(state: RunStreamState, action: Action): RunStreamState {
 
 /**
  * The live state of a run, built from its event stream. With no run it shows
- * the steps of `route` as a preview.
+ * the steps as a preview.
  */
-export function useRunStream(
-  runId: string | null,
-  route: RunRoute,
-): RunStreamState {
-  const [state, dispatch] = useReducer(reducer, route, (r) => initialState(r));
+export function useRunStream(runId: string | null): RunStreamState {
+  const [state, dispatch] = useReducer(reducer, false, initialState);
 
   useEffect(() => {
-    dispatch({ type: 'reset', route, connecting: runId !== null });
+    dispatch({ type: 'reset', connecting: runId !== null });
     if (!runId) return;
     return subscribeRunEvents(runId, {
       onEvent: (event) => dispatch({ type: 'event', event }),
       onError: (error) => dispatch({ type: 'lost', message: error.message }),
     });
-  }, [runId, route]);
+  }, [runId]);
 
   return state;
 }

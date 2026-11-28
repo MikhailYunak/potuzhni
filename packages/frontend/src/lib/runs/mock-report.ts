@@ -49,13 +49,10 @@ export function buildMockRecords(
   const scopeOf = (what: string) => (cpv ? `${what} (CPV ${cpv})` : what);
   const frozenAt = `${retrievedAt}T00:00:00Z`;
 
-  return input.route === 'A'
-    ? routeA({ input, a, c, at, retrievedAt, cpv, scopeOf, frozenAt })
-    : routeB({ input, a, c, at, retrievedAt, cpv, scopeOf, frozenAt });
+  return scenario({ a, c, at, retrievedAt, cpv, scopeOf, frozenAt });
 }
 
 interface Ctx {
-  input: RunInput;
   a: string;
   c: string;
   at: (share: number) => string;
@@ -65,7 +62,7 @@ interface Ctx {
   frozenAt: string;
 }
 
-function routeA({ a, c, at, retrievedAt, cpv, scopeOf, frozenAt }: Ctx) {
+function scenario({ a, c, at, retrievedAt, cpv, scopeOf, frozenAt }: Ctx) {
   const north = 'Synthetic Hospital District North';
   const south = 'Synthetic Hospital District South';
   const east = 'Synthetic Wellbeing County East';
@@ -73,7 +70,6 @@ function routeA({ a, c, at, retrievedAt, cpv, scopeOf, frozenAt }: Ctx) {
   const hypotheses: Hypothesis[] = [
     {
       id: 'H-1',
-      route: 'A',
       buyer: north,
       scope: scopeOf('Operating room equipment framework'),
       cpv,
@@ -81,14 +77,9 @@ function routeA({ a, c, at, retrievedAt, cpv, scopeOf, frozenAt }: Ctx) {
         'The current framework ends, so the buyer has to run a new call before the end date.',
       expectedSource: 'Award notice with the framework end date',
       disproof: 'A modification notice that extends the framework.',
-      searchDecision: 'not_needed',
-      searchReason: null,
-      prompt: null,
-      externalRunId: null,
     },
     {
       id: 'H-2',
-      route: 'A',
       buyer: south,
       scope: scopeOf('Sterilisation equipment'),
       cpv,
@@ -96,14 +87,9 @@ function routeA({ a, c, at, retrievedAt, cpv, scopeOf, frozenAt }: Ctx) {
         'A prior information notice announces the purchase; the call usually follows within weeks.',
       expectedSource: 'Prior information notice',
       disproof: 'The notice is withdrawn or names a different package.',
-      searchDecision: 'not_needed',
-      searchReason: null,
-      prompt: null,
-      externalRunId: null,
     },
     {
       id: 'H-3',
-      route: 'A',
       buyer: east,
       scope: scopeOf('Surgical consumables'),
       cpv,
@@ -111,10 +97,6 @@ function routeA({ a, c, at, retrievedAt, cpv, scopeOf, frozenAt }: Ctx) {
         'The buyer has bought the same package every autumn for three years.',
       expectedSource: 'Earlier calls for competition by the same buyer',
       disproof: 'A multi-year contract signed in the last cycle.',
-      searchDecision: 'not_needed',
-      searchReason: null,
-      prompt: null,
-      externalRunId: null,
     },
   ];
 
@@ -332,200 +314,4 @@ function routeA({ a, c, at, retrievedAt, cpv, scopeOf, frozenAt }: Ctx) {
   ];
 
   return { hypotheses, evidence, forecasts: [f1, f2, f3], outcomes };
-}
-
-function routeB({ input, a, c, at, retrievedAt, cpv, scopeOf, frozenAt }: Ctx) {
-  const product = input.catalog[0] ?? 'the main product';
-  const county = 'Synthetic Wellbeing County West';
-  const district = 'Synthetic Hospital District Central';
-
-  const hypotheses: Hypothesis[] = [
-    {
-      id: 'H-1',
-      route: 'B',
-      buyer: county,
-      scope: scopeOf(`${product} for a new surgical wing`),
-      cpv,
-      mechanism:
-        'A board decision to build a surgical wing leads to an equipment call before it opens.',
-      expectedSource: 'Board minutes and building plans',
-      disproof: 'Equipment is moved from the old wing instead of bought.',
-      searchDecision: 'searched',
-      searchReason:
-        'Fits the product, names a buyer type and a public source, not searched before.',
-      prompt: null,
-      externalRunId: null,
-    },
-    {
-      id: 'H-2',
-      route: 'B',
-      buyer: district,
-      scope: scopeOf(`${product} in an EU-funded modernisation project`),
-      cpv,
-      mechanism:
-        'An EU-funded modernisation project budgets equipment that has to be tendered.',
-      expectedSource: 'Funding decision and project page',
-      disproof: 'The project budget has no equipment line.',
-      searchDecision: 'searched',
-      searchReason:
-        'Specific and publicly testable through the funding database.',
-      prompt: null,
-      externalRunId: null,
-    },
-    {
-      id: 'H-3',
-      route: 'B',
-      buyer: 'Any hospital',
-      scope: scopeOf(product),
-      cpv,
-      mechanism: 'Hospitals replace equipment when it gets old.',
-      expectedSource: 'Unclear',
-      disproof: '—',
-      searchDecision: 'skipped',
-      searchReason:
-        'Too generic: no buyer, event or source that could disprove it.',
-      prompt: null,
-      externalRunId: null,
-    },
-    {
-      id: 'H-4',
-      route: 'B',
-      buyer: 'Municipal care homes',
-      scope: 'Cleaning services',
-      cpv: null,
-      mechanism: 'New care homes need cleaning contracts.',
-      expectedSource: 'Municipal plans',
-      disproof: 'Cleaning done in-house.',
-      searchDecision: 'skipped',
-      searchReason: 'Does not fit the supplier’s products.',
-      prompt: null,
-      externalRunId: null,
-    },
-    {
-      id: 'H-5',
-      route: 'B',
-      buyer: county,
-      scope: scopeOf(`${product} for the surgical wing`),
-      cpv,
-      mechanism: 'Same as H-1, phrased through the building permit.',
-      expectedSource: 'Building permit register',
-      disproof: '—',
-      searchDecision: 'skipped',
-      searchReason: 'Duplicate of H-1.',
-      prompt: null,
-      externalRunId: null,
-    },
-  ];
-
-  const x1 = addDays(a, -50);
-  const evidence: Evidence[] = [
-    {
-      id: 'E-1',
-      hypothesisId: 'H-1',
-      kind: 'quote',
-      text: 'The board approves the construction of the new surgical wing; the premises will be equipped and taken into use in the following year.',
-      locator: 'Board minutes · § 112',
-      sourceTitle: 'Board minutes, county board (synthetic)',
-      url: url('minutes/board-112'),
-      noticeId: null,
-      lotId: null,
-      publishedAt: x1,
-      retrievedAt,
-      facts: [
-        'The board approved a new surgical wing.',
-        'The wing is to be equipped the following year.',
-      ],
-      inferences: [`An equipment call that includes ${product} is likely.`],
-      review: {
-        verdict: 'supported',
-        reason:
-          'The quote is in the minutes; the minutes page carries a publication date before a.',
-        citedEvidenceIds: ['E-1'],
-      },
-    },
-    {
-      id: 'E-2',
-      hypothesisId: 'H-2',
-      kind: 'quote',
-      text: 'The project modernises the operating theatres, including their equipment.',
-      locator: 'Funding database · project summary',
-      sourceTitle: 'EU funding project summary (synthetic)',
-      url: url('funding/project-77'),
-      noticeId: null,
-      lotId: null,
-      publishedAt: addDays(a, -90),
-      retrievedAt,
-      facts: ['The funded project includes operating theatre equipment.'],
-      inferences: ['Equipment is bought within the project period.'],
-      review: {
-        verdict: 'supported',
-        reason:
-          'The summary is dated before a, but it gives no timing anchor, so no window can be justified.',
-        citedEvidenceIds: ['E-2'],
-      },
-    },
-    {
-      id: 'E-3',
-      hypothesisId: 'H-1',
-      kind: 'quote',
-      text: 'Equipment for the new wing is being planned.',
-      locator: 'News snippet in the search export',
-      sourceTitle: 'Search result snippet (synthetic)',
-      url: url('news/snippet'),
-      noticeId: null,
-      lotId: null,
-      publishedAt: null,
-      retrievedAt,
-      facts: ['A snippet mentions planning equipment for the wing.'],
-      inferences: [],
-      review: {
-        verdict: 'needs_review',
-        reason:
-          'Only a search snippet with no publication date: it cannot date the evidence on its own.',
-        citedEvidenceIds: ['E-3'],
-      },
-    },
-  ];
-
-  const forecasts: Forecast[] = [
-    {
-      id: 'F-1',
-      hypothesisId: 'H-1',
-      evidenceIds: ['E-1'],
-      buyer: county,
-      scope: hypotheses[0].scope,
-      cpv,
-      site: null,
-      asOf: a,
-      anchor: { label: 'Board decision', date: x1 },
-      from: at(0.6),
-      to: addDays(c, 60),
-      method: 'Forecast Agent (heuristic)',
-      methodDetail:
-        'Too few completed cases to fit a lag; the agent proposed the window from the stated opening year.',
-      heuristic: true,
-      assumptions: [
-        'The wing opens on schedule.',
-        'Equipment is bought, not moved.',
-      ],
-      frozenAt,
-    },
-  ];
-
-  const outcomes: Outcome[] = [
-    {
-      forecastId: 'F-1',
-      verdict: 'unresolved',
-      noticeId: null,
-      url: null,
-      publishedAt: null,
-      leadFromSignalDays: null,
-      leadFromForecastDays: null,
-      timing: null,
-      matchReason: 'No matching call yet.',
-      coverage: `The window runs past the cutoff ${c}, so it is still open.`,
-    },
-  ];
-
-  return { hypotheses, evidence, forecasts, outcomes };
 }
