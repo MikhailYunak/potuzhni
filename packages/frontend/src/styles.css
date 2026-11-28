@@ -7,6 +7,8 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -32,6 +34,8 @@
   --foreground: #ece6f5;
   --card: #15101f;
   --card-foreground: #ece6f5;
+  --popover: #15101f;
+  --popover-foreground: #ece6f5;
   --border: #2a2238;
   --input: #1d1728;
   --ring: #8b5cf6;

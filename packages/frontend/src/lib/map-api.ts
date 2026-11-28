@@ -124,6 +124,53 @@ export function fetchMapTenders(
   return getJson(`/api/map/tenders?${params}`, signal);
 }
 
+/** A run's scope: tenders in these countries whose CPV starts with a prefix. */
+export interface TenderScope {
+  countries: string[];
+  cpvPrefixes: string[];
+}
+
+export interface ScopedTenderResult {
+  items: MapTender[];
+  /** Matches in view, or null when only a sample could be counted. */
+  total: number | null;
+}
+
+/**
+ * Tenders in view for a scope. The map API filters one country and one
+ * two-digit CPV division per request, so this asks once per pair and narrows
+ * longer prefixes (e.g. 331) here. With such prefixes the exact total is unknown.
+ */
+export async function fetchScopedTenders(
+  bounds: Bounds,
+  scope: TenderScope,
+  signal?: AbortSignal,
+): Promise<ScopedTenderResult> {
+  const countries = scope.countries.length ? scope.countries : [undefined];
+  const divisions = [...new Set(scope.cpvPrefixes.map((p) => p.slice(0, 2)))];
+  const requests = countries.flatMap((country) =>
+    (divisions.length ? divisions : [undefined]).map((cpv) =>
+      fetchMapTenders(bounds, { country, cpv, singleBid: false }, signal),
+    ),
+  );
+  const results = await Promise.all(requests);
+
+  const inScope = (t: MapTender) =>
+    scope.cpvPrefixes.length === 0 ||
+    scope.cpvPrefixes.some((prefix) => t.cpv?.startsWith(prefix));
+  const byId = new Map<string, MapTender>();
+  for (const result of results) {
+    for (const tender of result.items) {
+      if (inScope(tender)) byId.set(tender.id, tender);
+    }
+  }
+  const exact = scope.cpvPrefixes.every((prefix) => prefix.length <= 2);
+  return {
+    items: [...byId.values()],
+    total: exact ? results.reduce((sum, r) => sum + r.total, 0) : null,
+  };
+}
+
 export function fetchMapFilterOptions(): Promise<MapFilterOptions> {
   return getJson('/api/map/filters');
 }
