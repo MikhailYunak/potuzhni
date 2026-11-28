@@ -5,8 +5,11 @@ import { extractText as extractPdfPages, getDocumentProxy } from 'unpdf';
 
 /** Plain-text cap for HTML, text and JSON pages. */
 export const MAX_PAGE_TEXT = 20_000;
-/** PDFs (council minutes, budgets) are longer; keep more of them. */
-export const MAX_PDF_TEXT = 60_000;
+/**
+ * PDFs (council minutes, budgets, procurement plans of 50+ pages) are longer; keep
+ * more of them. The model only sees the passages that match the hypothesis.
+ */
+export const MAX_PDF_TEXT = 250_000;
 
 /** HTML/text/JSON to text: drops scripts and navigation, keeps block breaks. */
 export function extractText(body: string, contentType: string): string {

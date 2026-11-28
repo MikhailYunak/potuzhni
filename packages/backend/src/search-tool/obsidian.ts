@@ -124,7 +124,11 @@ export function exportObsidian(input: unknown, vault: string) {
         buyer: f.buyer,
         status: f.status,
         early_signal_type: f.early_signal_type,
+        hypothesis_stance: f.hypothesis_stance,
+        product_mentioned: f.product_mentioned,
+        rejection: f.rejection,
         source_publication_date: f.source_publication_date,
+        timing_anchor: f.timing_anchor,
         locator: f.locator,
         quote_found_in_material: f.quote_found_in_material,
         source_date_quote_found: f.source_date_quote_found,
@@ -132,7 +136,7 @@ export function exportObsidian(input: unknown, vault: string) {
         tender_date: null,
         lead_days: null,
       },
-      `# ${title}\n\nBuyer: [[${buyer}]]\nSource: [[${sourceNames.get(String(f.id))}]]\nRun: [[${run}]]\n\nStatus: ${label(f.status)}\n\n${label(f.note)}\n\n## Signal\n\n${label(f.signal_summary)}\n\n## Quote\n\n${blockquote(f.signal_quote)}\n\n## Date quote\n\n${blockquote(f.source_date_quote)}\n\n## Purchase hypotheses\n\n${hypotheses}\n`,
+      `# ${title}\n\nBuyer: [[${buyer}]]\nSource: [[${sourceNames.get(String(f.id))}]]\nRun: [[${run}]]\n\nStatus: ${label(f.status)}\n\n${label(f.note)}\n\n## Signal\n\n${label(f.signal_summary)}\n\n## Hypothesis check\n\n${label(f.hypothesis_stance)}: ${label(f.stance_reason)}\n\n## Quote\n\n${blockquote(f.signal_quote)}\n\n## Date quote\n\n${blockquote(f.source_date_quote)}\n\n## Purchase hypotheses\n\n${hypotheses}\n`,
     );
     index.push(`- [[${title}]]: ${label(f.status)}`);
   }

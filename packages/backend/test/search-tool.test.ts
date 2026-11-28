@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { BudgetExceededError, RunBudget } from '../src/ai/budget.js';
+import { isTenderPortalUrl } from '../src/clients/search/tender-portals.js';
 import {
   type JsonRequest,
   searchWeb,
@@ -30,11 +31,12 @@ import {
 } from '../src/clients/web/fetch-page.js';
 import {
   checkEvidence,
+  locateQuote,
   redactContacts,
   runSearch,
   type SearchDeps,
 } from '../src/search-tool/index.js';
-import { excerpt } from '../src/search-tool/pipeline.js';
+import { excerpt, keyTerms } from '../src/search-tool/pipeline.js';
 import type { Row } from '../src/search-tool/util.js';
 
 const keys = { brave: 'test-brave-secret', serpapi: 'test-serpapi-secret' };
@@ -65,6 +67,11 @@ const finding = (id: string) => ({
   early_signal_type: 'new_building',
   signal_summary: 'A school project was approved.',
   signal_quote: 'The city approved construction of a new school.',
+  product_mentioned: true,
+  hypothesis_stance: 'supports',
+  stance_reason: 'A new school will need furniture.',
+  timing_anchor_date: null,
+  timing_anchor_quote: null,
   purchase_hypotheses: [
     { item: 'Furniture', reason: 'A new school may need furniture.' },
   ],
@@ -76,20 +83,34 @@ function mockDeps(
     failAnalysis?: boolean;
     duplicate?: boolean;
     omit?: boolean;
+    portal?: boolean;
   } = {},
 ) {
   const calls = { search: 0, judge: 0, extract: 0, fetch: 0 };
+  const fetched: string[] = [];
   const deps: SearchDeps = {
     request: async (url) => {
       calls.search++;
       if (url.includes('search.brave'))
         return {
           web: {
-            results: [1, 2, 3].map((i) => ({
-              url: `https://example.org/${i}#hash`,
-              title: `Project ${i}`,
-              description: `${text} Contact: officer@city.example`,
-            })),
+            results: [
+              // Search keeps the first 3 results; the portal comes first.
+              ...(options.portal
+                ? [
+                    {
+                      url: 'https://www.hankintailmoitukset.fi/fi/public/procurement/1/notice/2',
+                      title: 'Tender notice',
+                      description: 'Call for tenders',
+                    },
+                  ]
+                : []),
+              ...[1, 2, 3].map((i) => ({
+                url: `https://example.org/${i}#hash`,
+                title: `Project ${i}`,
+                description: `${text} Contact: officer@city.example`,
+              })),
+            ],
           },
         };
       return {
@@ -117,6 +138,7 @@ function mockDeps(
     },
     fetcher: async (url) => {
       calls.fetch++;
+      fetched.push(url);
       return {
         text: `${text} Puh. 040 123 4567`,
         final_url: url,
@@ -125,7 +147,7 @@ function mockDeps(
       };
     },
   };
-  return { calls, deps };
+  return { calls, deps, fetched };
 }
 
 const base = {
@@ -558,4 +580,192 @@ test('long texts are cut to the passages that mention the hypothesis', () => {
   const cut = excerpt(long, ['magnetic', 'scanner'], 3000);
   assert(cut.length <= 3000);
   assert(cut.includes('magnetic'));
+});
+
+test('results from tender portals are listed as excluded and never read', async (t) => {
+  const { folder, cacheDir, budget } = setup(t);
+  const { deps, fetched } = mockDeps({ portal: true });
+  const report = await runSearch({
+    ...base,
+    queries: ['school'],
+    folder,
+    cacheDir,
+    budget,
+    deps,
+  });
+  assert.equal(report.search_results, 3);
+  assert.deepEqual(
+    (report.excluded_sources as Row[]).map((s) => s.reason),
+    ['tender_portal'],
+  );
+  assert(fetched.length > 0);
+  assert(fetched.every((url) => !url.includes('hankintailmoitukset')));
+  assert.equal((report.sources as Row[]).length, 2);
+});
+
+test('a candidate must name the product and support the hypothesis; contradicting sources are counter-evidence', () => {
+  const source = {
+    url: 'https://example.org/a',
+    text: `${text} The new school was furnished in 2025 under the building contract. Furniture opens 2026-08-01.`,
+    content_kind: 'page',
+    page_kind: 'html',
+  };
+  const item = finding('source-1');
+  assert.equal(
+    checkEvidence(item, source, '2026-06-01').status,
+    'candidate_needs_review',
+  );
+  const general = checkEvidence(
+    { ...item, product_mentioned: false },
+    source,
+    '2026-06-01',
+  );
+  assert.equal(general.status, 'research_only');
+  assert.equal(general.rejection, 'product_not_named');
+  assert.equal(
+    checkEvidence(
+      {
+        ...item,
+        hypothesis_stance: 'contradicts',
+        signal_quote:
+          'The new school was furnished in 2025 under the building contract.',
+      },
+      source,
+      '2026-06-01',
+    ).status,
+    'counter_evidence',
+  );
+  assert.equal(
+    checkEvidence(
+      { ...item, hypothesis_stance: 'unrelated' },
+      source,
+      '2026-06-01',
+    ).rejection,
+    'unrelated_to_hypothesis',
+  );
+  const replacement = checkEvidence(
+    {
+      ...item,
+      early_signal_type: 'equipment_replacement',
+      timing_anchor_date: '2026-08-01',
+      timing_anchor_quote: 'Furniture opens 2026-08-01.',
+    },
+    source,
+    '2026-06-01',
+  );
+  assert.equal(replacement.status, 'candidate_needs_review');
+  assert.deepEqual(replacement.timing_anchor, {
+    date: '2026-08-01',
+    quote: 'Furniture opens 2026-08-01.',
+  });
+  assert.equal(
+    checkEvidence(
+      {
+        ...item,
+        timing_anchor_date: '2026-08-01',
+        timing_anchor_quote: 'An anchor that is not in the text.',
+      },
+      source,
+      '2026-06-01',
+    ).timing_anchor,
+    null,
+  );
+});
+
+test('the rows that name the product in a long procurement plan reach the model', () => {
+  const filler = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `Hankinta ${i}: investointi ja palvelut, hankinta tehdään.`,
+    ).join('\n');
+  const plan = `Hankintasuunnitelma 2025–2026 Päivitetty 24.6.2025\n${filler(400)}\nMagneetti 3T, uusinta HASA (TA209) 2026\nMagneetti 1,5T, uusinta HASA (TA209) 2027\n${filler(400)}`;
+  const terms = keyTerms(
+    ['site:pirha.fi magneettikuvaus investointi'],
+    'Wellbeing services counties replace MRI scanners in an investment plan.',
+  );
+  assert.equal(terms[0], 'pirha');
+  assert(terms.includes('magneet'));
+  const cut = excerpt(plan, terms, 3000);
+  assert(cut.length <= 3000);
+  assert(cut.includes('Magneetti 3T, uusinta'));
+  assert(cut.includes('Päivitetty 24.6.2025'), 'the document header is kept');
+});
+
+test('quotes match across PDF line-break hyphenation and keep the source wording', () => {
+  const pdf =
+    'Leasing-rahoituksella hankitaan kalleimpana angio-ct- laite sairaalaan. Tilava- raus TT-laitteistolle tehdään.';
+  assert.equal(
+    locateQuote(pdf, 'hankitaan kalleimpana angio-ct-laite sairaalaan.')?.exact,
+    'hankitaan kalleimpana angio-ct- laite sairaalaan.',
+  );
+  assert.equal(
+    locateQuote(pdf, 'Tilavaraus TT-laitteistolle tehdään.')?.exact,
+    'Tilava- raus TT-laitteistolle tehdään.',
+  );
+  assert.equal(locateQuote(pdf, 'A sentence that is not there.'), null);
+  const checked = checkEvidence(
+    {
+      ...finding('source-1'),
+      signal_quote: 'hankitaan kalleimpana angio-ct-laite sairaalaan.',
+      source_date_quote: 'Leasing-rahoituksella',
+      source_publication_date: '2025-01-10',
+    },
+    {
+      url: 'https://example.org/plan.pdf',
+      text: pdf,
+      content_kind: 'page',
+      page_kind: 'pdf',
+    },
+    '2026-06-01',
+  );
+  assert.equal(checked.status, 'candidate_needs_review');
+  assert.equal(
+    checked.signal_quote_exact,
+    'hankitaan kalleimpana angio-ct- laite sairaalaan.',
+  );
+});
+
+test('the search window is the three years before the forecast date', async (t) => {
+  const { folder, cacheDir, budget } = setup(t);
+  const { deps } = mockDeps();
+  const urls: string[] = [];
+  const request = deps.request as JsonRequest;
+  const report = await runSearch({
+    ...base,
+    queries: ['school'],
+    folder,
+    cacheDir,
+    budget,
+    deps: {
+      ...deps,
+      request: async (url, init) => {
+        urls.push(url);
+        return request(url, init);
+      },
+    },
+  });
+  assert.equal(
+    new URL(urls[0]).searchParams.get('freshness'),
+    '2023-11-28to2026-11-28',
+  );
+  assert.deepEqual(report.search_window, {
+    from: '2023-11-28',
+    to: '2026-11-28',
+  });
+});
+
+test('tender notice portals and aggregators are recognised by host', () => {
+  for (const url of [
+    'https://www.hankintailmoitukset.fi/fi/public/procedure/36316/enotice/55585/',
+    'https://ted.europa.eu/en/notice/-/detail/592906-2026',
+    'https://tendium.ai/fi/hankinta/magneettikuvauslaite-t-0dded98e/',
+    'https://www.tenderned.nl/aankondigingen/1',
+  ])
+    assert.equal(isTenderPortalUrl(url), true, url);
+  for (const url of [
+    'https://www.pirha.fi/documents/hankintasuunnitelma.pdf',
+    'https://www.sss.fi/2025/11/sairaala-saa-kuvantamislaitteet/',
+    'not a url',
+  ])
+    assert.equal(isTenderPortalUrl(url), false, url);
 });

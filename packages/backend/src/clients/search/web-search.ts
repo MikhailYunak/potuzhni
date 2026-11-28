@@ -25,6 +25,8 @@ export interface SearchOptions {
    * filter by their own index date, so the evidence date must still be checked.
    */
   publishedBefore?: string;
+  /** With publishedBefore: only results dated on or after this day (default 2000-01-01). */
+  publishedAfter?: string;
   request?: JsonRequest;
 }
 
@@ -115,7 +117,7 @@ export async function searchWeb(
     if (options.publishedBefore)
       url.searchParams.set(
         'freshness',
-        `2000-01-01to${options.publishedBefore}`,
+        `${options.publishedAfter ?? '2000-01-01'}to${options.publishedBefore}`,
       );
     result = await request(url.href, {
       headers: { 'X-Subscription-Token': key, Accept: 'application/json' },
@@ -126,7 +128,7 @@ export async function searchWeb(
     if (options.publishedBefore)
       url.searchParams.set(
         'tbs',
-        `cdr:1,cd_min:1/1/2000,cd_max:${usDate(options.publishedBefore)}`,
+        `cdr:1,cd_min:${usDate(options.publishedAfter ?? '2000-01-01')},cd_max:${usDate(options.publishedBefore)}`,
       );
     url.searchParams.set('api_key', key);
     result = await request(url.href);
