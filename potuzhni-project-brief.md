@@ -163,4 +163,4 @@ The TED target needs network access. The inspection checkout was missing the two
 
 **If time runs short.** Keep the two routes runnable from fixtures. For the judged entry, put the best manually checked public case and its reproducible method first. Map polish, new geocoding, a direct search API integration, multiple countries and additional model stages can wait until the evidence chain is solid.
 
-[Workflow v3](viran-workflow-v3.md) · [Workflow diagram](viran-workflow-v3-uk.png) · [Input project brief](../potuzhni-brief-en.md)
+[Workflow diagram](docs/diagram.png)
