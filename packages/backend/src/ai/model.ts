@@ -1,7 +1,10 @@
-import { createGroq } from '@ai-sdk/groq';
+import { createOpenRouter } from '@openrouter/ai-sdk-provider';
+import type { LanguageModel } from 'ai';
 
-const groq = createGroq({
-  apiKey: process.env.GROQ_API_KEY,
+const openrouter = createOpenRouter({
+  apiKey: process.env.OPEN_ROUTER,
 });
 
-export const model = groq('openai/gpt-oss-120b');
+export const model: LanguageModel = openrouter(
+  process.env.OPENROUTER_MODEL ?? 'openai/gpt-oss-120b',
+);

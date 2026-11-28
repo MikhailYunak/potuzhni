@@ -2,7 +2,7 @@ import { BusinessModelFactory } from '@org/business-models';
 import { Router } from 'express';
 import { runBusinessModel } from '../agent/run-business-model.js';
 
-export const businessModelsRouter = Router();
+export const businessModelsRouter: Router = Router();
 
 businessModelsRouter.get('/', (_req, res) => {
   res.json({ businessModels: BusinessModelFactory.list() });
