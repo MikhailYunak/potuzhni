@@ -30,7 +30,9 @@ export function catalogItems(input: RunInput): string[] {
 
 export function validateRunInput(input: RunInput): FormErrors {
   const errors: FormErrors = {};
-  if (!input.supplier.trim()) errors.supplier = 'Name the supplier.';
+  if (input.route === 'B' && !input.supplier.trim()) {
+    errors.supplier = 'Route B needs the supplier.';
+  }
   if (input.route === 'B' && catalogItems(input).length === 0) {
     errors.catalog = 'Route B needs at least one product.';
   }
@@ -169,7 +171,12 @@ export function RunForm({
             </ToggleGroup>
           </Field>
 
-          <Field id="supplier" label="Supplier" error={errors.supplier}>
+          <Field
+            id="supplier"
+            label={value.route === 'B' ? 'Supplier' : 'Supplier (optional)'}
+            hint="The company we look for tenders for."
+            error={errors.supplier}
+          >
             <Input
               id="supplier"
               placeholder="e.g. Getinge"

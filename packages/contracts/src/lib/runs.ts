@@ -14,7 +14,8 @@ export type RunRoute = z.infer<typeof RunRouteSchema>;
 export const RunInputSchema = z
   .object({
     route: RunRouteSchema,
-    supplier: z.string().trim().min(1, 'Name the supplier'),
+    /** The company we look for tenders for. Optional for route A, required for B. */
+    supplier: z.string().trim().default(''),
     /** Products the supplier sells. Route B needs at least one. */
     catalog: z.array(z.string().trim().min(1)).default([]),
     cpvPrefixes: z
@@ -34,6 +35,13 @@ export const RunInputSchema = z
         code: z.ZodIssueCode.custom,
         path: ['evaluationThrough'],
         message: 'The cutoff C must come after the forecast date a',
+      });
+    }
+    if (input.route === 'B' && input.supplier === '') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['supplier'],
+        message: 'Route B needs the supplier',
       });
     }
     if (input.route === 'B' && input.catalog.length === 0) {

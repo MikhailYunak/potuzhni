@@ -70,7 +70,7 @@ Use the current Nx monorepo. The only extra workspace package is `packages/contr
 
 | Payload | Minimum fields |
 | --- | --- |
-| `RunInput` | `route` (`A` or `B`), supplier/catalog, `cpvPrefixes[]`, `countries[]`, `asOf`, `evaluationThrough`. For a first run, allow one country and CPV. |
+| `RunInput` | `route` (`A` or `B`), supplier (the company we look for tenders for; optional for A, required for B) and catalog, `cpvPrefixes[]`, `countries[]`, `asOf`, `evaluationThrough`. For a first run, allow one country and CPV. |
 | `Hypothesis` | Stable ID, route, buyer or buyer type, package/CPV, mechanism, expected source, what would disprove it, search decision/reason, prompt and external run ID where applicable. |
 | `Evidence` and `Review` | Stable IDs and hypothesis ID, source URL/notice and lot ID, capture/version and dates, exact quote or public field and locator, facts separated from inference, review verdict/reasons and cited evidence IDs. |
 | `Forecast` | Forecast ID, evidence IDs, concrete buyer and scope/CPV, optional site, `asOf`, anchor, `from`, `to`, method/version, assumptions and frozen timestamp. |
