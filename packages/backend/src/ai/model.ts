@@ -1,15 +1,33 @@
-import { createOpenRouter } from '@openrouter/ai-sdk-provider';
-import type { LanguageModel } from 'ai';
+import {
+  createOpenRouter,
+  type OpenRouterProvider,
+} from '@openrouter/ai-sdk-provider';
+import { type LanguageModel, wrapLanguageModel } from 'ai';
+import { type ChatRole, config, requireKey } from '../config/config.js';
+import type { RunBudget } from './budget.js';
 
-const openrouter = createOpenRouter({
-  apiKey: process.env.OPEN_ROUTER,
-});
+let provider: OpenRouterProvider | undefined;
 
-/** Model used when an agent does not ask for a specific one. */
-export const DEFAULT_MODEL_ID =
-  process.env.OPENROUTER_MODEL ?? 'openai/gpt-oss-120b';
+/** Created on first use, so code that never calls an LLM does not need the key. */
+function openrouter(): OpenRouterProvider {
+  provider ??= createOpenRouter({ apiKey: requireKey('openrouter') });
+  return provider;
+}
 
-/** An OpenRouter model by id, e.g. `getModel('anthropic/claude-sonnet-4.5')`. */
-export function getModel(modelId: string = DEFAULT_MODEL_ID): LanguageModel {
-  return openrouter(modelId);
+/**
+ * The model for an agent role, as set in .env (VIRAN_<ROLE>_MODEL, OPENROUTER_JEV_MODEL).
+ * OpenRouter usage accounting is on, so every response carries its cost.
+ * Inside a workflow run always pass the run's budget: calls are then refused once the
+ * budget is used up, and their cost is recorded.
+ */
+export function getModel(role: ChatRole, budget?: RunBudget): LanguageModel {
+  const modelId = config.models[role];
+  const model = openrouter()(modelId, { usage: { include: true } });
+  if (!budget) {
+    return model;
+  }
+  return wrapLanguageModel({
+    model,
+    middleware: budget.middleware(role, modelId),
+  });
 }
