@@ -49,3 +49,6 @@ Thumbs.db
 vite.config.*.timestamp*
 
 /doc
+
+# Viran dataset (Hugging Face, gated: research licence + personal data, do not commit)
+/win-before-the-tender-drops/
