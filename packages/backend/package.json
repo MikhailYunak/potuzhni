@@ -61,8 +61,8 @@
     }
   },
   "dependencies": {
-    "@ai-sdk/groq": "^2.0.64",
     "@duckdb/node-api": "2.0.1-r.1",
+    "@openrouter/ai-sdk-provider": "^1.5.4",
     "@org/business-models": "workspace:*",
     "ai": "^5.0.0",
     "cors": "^2.8.5",
