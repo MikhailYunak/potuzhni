@@ -10,9 +10,10 @@ and, later, external APIs such as TED.
 main.ts          Express bootstrap: middleware, mounts routers. No logic.
 ai/model.ts      LLM provider (OpenRouter). getModel(id?) is the only way to get a model.
 db/              Data access over the parquet files. Plain functions, no `ai` imports.
-clients/         External APIs (e.g. clients/ted/). Plain functions, no `ai` imports.   (add when needed)
+clients/         External APIs. Plain functions, no `ai` imports.
+                 clients/ted/ = TED Search API (live EU notices), see its README.md.
 tools/           AI SDK tool() wrappers over db/ and clients/, one file per source:
-                 tools/viran.ts exports `viranTools = { searchNotices, getTender, ... }`.
+                 tools/ted.ts exports `tedTools = { tedSearchNotices, tedExpertSearch, tedGetNotice }`.
 agents/<name>/   One agent per folder:
                    agent.ts   new Experimental_Agent({ model, system, tools, stopWhen })
                    prompt.ts  the system prompt as a constant
@@ -66,4 +67,5 @@ export const expiringContractsAgent = new Agent({
   them so every prediction is traceable to real dated notices (a judging criterion).
 - **Reuse tools.** Tool sets are shared objects; an agent picks a subset with `activeTools`.
 - **Docs, not memory.** Check AI SDK v5 APIs in the docs (context7 `/vercel/ai`) before using them.
-- **Env:** `OPEN_ROUTER` (API key), `OPENROUTER_MODEL` (default model), `VIRAN_PARQUET_DIR` (optional).
+- **Env:** `OPEN_ROUTER` (API key), `OPENROUTER_MODEL` (default model), `VIRAN_PARQUET_DIR` (optional),
+  `TED_MIN_INTERVAL_MS` / `TED_TIMEOUT_MS` (TED client pacing, optional).

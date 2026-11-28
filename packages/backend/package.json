@@ -39,6 +39,13 @@
         ],
         "executor": "nx:noop"
       },
+      "ted-try": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx src/scripts/try-ted.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "viran-try": {
         "executor": "nx:run-commands",
         "options": {
