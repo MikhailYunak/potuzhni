@@ -64,7 +64,8 @@ export const hypothesisIdeaSchema = z.object({
       publisher: text,
       documentOrEvent: text,
       observableCheck: text,
-      query: text,
+      /** One to three plain search queries; at least one in the country's language. */
+      queries: z.array(text).min(1).max(3),
     })
     .nullable(),
 });
