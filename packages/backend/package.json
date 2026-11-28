@@ -39,6 +39,13 @@
         ],
         "executor": "nx:noop"
       },
+      "viran-try": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx src/scripts/try-viran.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "serve": {
         "continuous": true,
         "dependsOn": [
@@ -55,6 +62,7 @@
   },
   "dependencies": {
     "@ai-sdk/groq": "^2.0.64",
+    "@duckdb/node-api": "2.0.1-r.1",
     "@org/business-models": "workspace:*",
     "ai": "^5.0.0",
     "cors": "^2.8.5",

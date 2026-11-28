@@ -4,6 +4,7 @@ import 'dotenv/config';
 import cors from 'cors';
 import express from 'express';
 import { businessModelsRouter } from './routes/business-models.js';
+import { viranRouter } from './routes/viran.js';
 
 const host = process.env.HOST ?? 'localhost';
 const port = process.env.PORT ? Number(process.env.PORT) : 3000;
@@ -17,6 +18,7 @@ app.get('/', (_req, res) => {
 });
 
 app.use('/api/business-models', businessModelsRouter);
+app.use('/api/viran', viranRouter);
 
 const server = app.listen(port, host, async (error?: Error) => {
   if (error) {
