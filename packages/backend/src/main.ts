@@ -3,6 +3,7 @@
 import 'dotenv/config';
 import cors from 'cors';
 import express from 'express';
+import { productsRouter } from './routes/products.js';
 
 // The backend is being rebuilt from scratch, one step at a time.
 
@@ -16,6 +17,7 @@ app.use(express.json());
 app.get('/', (_req, res) => {
   res.json({ message: 'POTUZHNI API' });
 });
+app.use('/api/products', productsRouter);
 
 const server = app.listen(port, host, (error?: Error) => {
   if (error) throw error;

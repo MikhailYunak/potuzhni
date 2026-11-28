@@ -60,7 +60,7 @@
         ],
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx watch src/main.ts",
+          "command": "tsx watch --conditions=@org/source src/main.ts",
           "cwd": "packages/backend",
           "envFile": ".env"
         }
@@ -69,6 +69,7 @@
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
+    "@org/contracts": "workspace:*",
     "cors": "^2.8.5",
     "dotenv": "^17.0.0",
     "express": "^5.1.0",

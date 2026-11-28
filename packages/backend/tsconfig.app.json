@@ -10,5 +10,9 @@
   },
   "include": ["src/**/*.ts"],
   "exclude": [],
-  "references": []
+  "references": [
+    {
+      "path": "../contracts/tsconfig.lib.json"
+    }
+  ]
 }

@@ -1,0 +1,502 @@
+[
+  {
+    "id": "16000000",
+    "name": "Agricultural machinery",
+    "count": 110
+  },
+  {
+    "id": "30000000",
+    "name": "Office and computing machinery, equipment and supplies except furniture and software packages",
+    "count": 157
+  },
+  {
+    "id": "30200000",
+    "name": "Computer equipment and supplies",
+    "count": 330
+  },
+  {
+    "id": "30213100",
+    "name": "Portable computers",
+    "count": 131
+  },
+  {
+    "id": "31000000",
+    "name": "Electrical machinery, apparatus, equipment and consumables; lighting",
+    "count": 141
+  },
+  {
+    "id": "32000000",
+    "name": "Radio, television, communication, telecommunication and related equipment",
+    "count": 135
+  },
+  {
+    "id": "32420000",
+    "name": "Network equipment",
+    "count": 134
+  },
+  {
+    "id": "33000000",
+    "name": "Medical equipments, pharmaceuticals and personal care products",
+    "count": 639
+  },
+  {
+    "id": "33100000",
+    "name": "Medical equipments",
+    "count": 1172
+  },
+  {
+    "id": "33140000",
+    "name": "Medical consumables",
+    "count": 522
+  },
+  {
+    "id": "33141000",
+    "name": "Disposable non-chemical medical consumables and haematological consumables",
+    "count": 122
+  },
+  {
+    "id": "33190000",
+    "name": "Miscellaneous medical devices and products",
+    "count": 376
+  },
+  {
+    "id": "33192000",
+    "name": "Medical furniture",
+    "count": 109
+  },
+  {
+    "id": "33196000",
+    "name": "Medical aids",
+    "count": 160
+  },
+  {
+    "id": "33600000",
+    "name": "Pharmaceutical products",
+    "count": 378
+  },
+  {
+    "id": "33696500",
+    "name": "Laboratory reagents",
+    "count": 185
+  },
+  {
+    "id": "34000000",
+    "name": "Transport equipment and auxiliary products to transportation",
+    "count": 120
+  },
+  {
+    "id": "35000000",
+    "name": "Security, fire-fighting, police and defence equipment",
+    "count": 122
+  },
+  {
+    "id": "35120000",
+    "name": "Surveillance and security systems and devices",
+    "count": 125
+  },
+  {
+    "id": "38000000",
+    "name": "Laboratory, optical and precision equipments (excl. glasses)",
+    "count": 881
+  },
+  {
+    "id": "38300000",
+    "name": "Measuring instruments",
+    "count": 148
+  },
+  {
+    "id": "38400000",
+    "name": "Instruments for checking physical characteristics",
+    "count": 121
+  },
+  {
+    "id": "38430000",
+    "name": "Detection and analysis apparatus",
+    "count": 138
+  },
+  {
+    "id": "38510000",
+    "name": "Microscopes",
+    "count": 113
+  },
+  {
+    "id": "39000000",
+    "name": "Furniture (incl. office furniture), furnishings, domestic appliances (excl. lighting) and cleaning products",
+    "count": 216
+  },
+  {
+    "id": "39100000",
+    "name": "Furniture",
+    "count": 205
+  },
+  {
+    "id": "39160000",
+    "name": "School furniture",
+    "count": 158
+  },
+  {
+    "id": "42000000",
+    "name": "Industrial machinery",
+    "count": 310
+  },
+  {
+    "id": "42600000",
+    "name": "Machine tools",
+    "count": 142
+  },
+  {
+    "id": "42900000",
+    "name": "Miscellaneous general and special-purpose machinery",
+    "count": 119
+  },
+  {
+    "id": "43123000",
+    "name": "Tunnelling machinery",
+    "count": 110
+  },
+  {
+    "id": "44000000",
+    "name": "Construction structures and materials; auxiliary products to construction (except electric apparatus)",
+    "count": 134
+  },
+  {
+    "id": "44100000",
+    "name": "Construction materials and associated items",
+    "count": 110
+  },
+  {
+    "id": "45000000",
+    "name": "Construction work",
+    "count": 1653
+  },
+  {
+    "id": "45100000",
+    "name": "Site preparation work",
+    "count": 141
+  },
+  {
+    "id": "45200000",
+    "name": "Works for complete or part construction and civil engineering work",
+    "count": 565
+  },
+  {
+    "id": "45210000",
+    "name": "Building construction work",
+    "count": 360
+  },
+  {
+    "id": "45214000",
+    "name": "Construction work for buildings relating to education and research",
+    "count": 110
+  },
+  {
+    "id": "45214200",
+    "name": "Construction work for school buildings",
+    "count": 178
+  },
+  {
+    "id": "45215100",
+    "name": "Construction work for buildings relating to health",
+    "count": 116
+  },
+  {
+    "id": "45220000",
+    "name": "Engineering works and construction works",
+    "count": 213
+  },
+  {
+    "id": "45221242",
+    "name": "Railway tunnel construction work",
+    "count": 110
+  },
+  {
+    "id": "45230000",
+    "name": "Construction work for pipelines, communication and power lines, for highways, roads, airfields and railways; flatwork",
+    "count": 132
+  },
+  {
+    "id": "45233000",
+    "name": "Construction, foundation and surface works for highways, roads",
+    "count": 170
+  },
+  {
+    "id": "45233110",
+    "name": "Motorway construction works",
+    "count": 113
+  },
+  {
+    "id": "45240000",
+    "name": "Construction work for water projects",
+    "count": 149
+  },
+  {
+    "id": "45262311",
+    "name": "Concrete carcassing work",
+    "count": 120
+  },
+  {
+    "id": "45300000",
+    "name": "Building installation work",
+    "count": 354
+  },
+  {
+    "id": "45310000",
+    "name": "Electrical installation work",
+    "count": 243
+  },
+  {
+    "id": "45311000",
+    "name": "Electrical wiring and fitting work",
+    "count": 120
+  },
+  {
+    "id": "45330000",
+    "name": "Plumbing and sanitary works",
+    "count": 149
+  },
+  {
+    "id": "45331000",
+    "name": "Heating, ventilation and air-conditioning installation work",
+    "count": 151
+  },
+  {
+    "id": "45400000",
+    "name": "Building completion work",
+    "count": 140
+  },
+  {
+    "id": "45410000",
+    "name": "Plastering work",
+    "count": 119
+  },
+  {
+    "id": "48000000",
+    "name": "Software package and information systems",
+    "count": 1184
+  },
+  {
+    "id": "48100000",
+    "name": "Industry specific software package",
+    "count": 173
+  },
+  {
+    "id": "48200000",
+    "name": "Networking, Internet and intranet software package",
+    "count": 129
+  },
+  {
+    "id": "48800000",
+    "name": "Information systems and servers",
+    "count": 147
+  },
+  {
+    "id": "48810000",
+    "name": "Information systems",
+    "count": 112
+  },
+  {
+    "id": "48820000",
+    "name": "Servers",
+    "count": 155
+  },
+  {
+    "id": "48900000",
+    "name": "Miscellaneous software package and computer systems",
+    "count": 175
+  },
+  {
+    "id": "48921000",
+    "name": "Automation system",
+    "count": 173
+  },
+  {
+    "id": "50000000",
+    "name": "Repair and maintenance services",
+    "count": 456
+  },
+  {
+    "id": "50421000",
+    "name": "Repair and maintenance services of medical equipment",
+    "count": 115
+  },
+  {
+    "id": "51000000",
+    "name": "Installation services (except software)",
+    "count": 110
+  },
+  {
+    "id": "60000000",
+    "name": "Transport services (excl. Waste transport)",
+    "count": 192
+  },
+  {
+    "id": "60112000",
+    "name": "Public road transport services",
+    "count": 137
+  },
+  {
+    "id": "60130000",
+    "name": "Special-purpose road passenger-transport services",
+    "count": 112
+  },
+  {
+    "id": "66000000",
+    "name": "Financial and insurance services",
+    "count": 121
+  },
+  {
+    "id": "71000000",
+    "name": "Architectural, construction, engineering and inspection services",
+    "count": 364
+  },
+  {
+    "id": "71200000",
+    "name": "Architectural and related services",
+    "count": 165
+  },
+  {
+    "id": "71240000",
+    "name": "Architectural, engineering and planning services",
+    "count": 111
+  },
+  {
+    "id": "71300000",
+    "name": "Engineering services",
+    "count": 233
+  },
+  {
+    "id": "71320000",
+    "name": "Engineering design services",
+    "count": 157
+  },
+  {
+    "id": "72000000",
+    "name": "IT services: consulting, software development, Internet and support",
+    "count": 1352
+  },
+  {
+    "id": "72200000",
+    "name": "Software programming and consultancy services",
+    "count": 445
+  },
+  {
+    "id": "72212000",
+    "name": "Programming services of application software",
+    "count": 121
+  },
+  {
+    "id": "72220000",
+    "name": "Systems and technical consultancy services",
+    "count": 202
+  },
+  {
+    "id": "72222300",
+    "name": "Information technology services",
+    "count": 122
+  },
+  {
+    "id": "72230000",
+    "name": "Custom software development services",
+    "count": 123
+  },
+  {
+    "id": "72250000",
+    "name": "System and support services",
+    "count": 219
+  },
+  {
+    "id": "72260000",
+    "name": "Software-related services",
+    "count": 443
+  },
+  {
+    "id": "72261000",
+    "name": "Software support services",
+    "count": 180
+  },
+  {
+    "id": "72262000",
+    "name": "Software development services",
+    "count": 180
+  },
+  {
+    "id": "72263000",
+    "name": "Software implementation services",
+    "count": 246
+  },
+  {
+    "id": "72266000",
+    "name": "Software consultancy services",
+    "count": 118
+  },
+  {
+    "id": "72267000",
+    "name": "Software maintenance and repair services",
+    "count": 274
+  },
+  {
+    "id": "72267100",
+    "name": "Maintenance of information technology software",
+    "count": 123
+  },
+  {
+    "id": "72268000",
+    "name": "Software supply services",
+    "count": 249
+  },
+  {
+    "id": "72300000",
+    "name": "Data services",
+    "count": 185
+  },
+  {
+    "id": "72400000",
+    "name": "Internet services",
+    "count": 113
+  },
+  {
+    "id": "72500000",
+    "name": "Computer-related services",
+    "count": 176
+  },
+  {
+    "id": "72600000",
+    "name": "Computer support and consultancy services",
+    "count": 128
+  },
+  {
+    "id": "73000000",
+    "name": "Research and development services and related consultancy services",
+    "count": 113
+  },
+  {
+    "id": "77310000",
+    "name": "Planting and maintenance services of green areas",
+    "count": 140
+  },
+  {
+    "id": "79000000",
+    "name": "Business services: law, marketing, consulting, recruitment, printing and security",
+    "count": 173
+  },
+  {
+    "id": "85000000",
+    "name": "Health and social work services",
+    "count": 199
+  },
+  {
+    "id": "90000000",
+    "name": "Sewage, refuse, cleaning and environmental services",
+    "count": 205
+  },
+  {
+    "id": "90500000",
+    "name": "Refuse and waste related services",
+    "count": 131
+  },
+  {
+    "id": "90620000",
+    "name": "Snow-clearing services",
+    "count": 110
+  }
+]
