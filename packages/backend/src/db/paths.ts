@@ -1,20 +1,6 @@
-import { existsSync } from 'node:fs';
 import path from 'node:path';
-
-/** Walks up from the current directory to the folder holding pnpm-workspace.yaml. */
-function findWorkspaceRoot(start = process.cwd()): string {
-  let dir = path.resolve(start);
-  while (true) {
-    if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
-      return dir;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) {
-      return path.resolve(start);
-    }
-    dir = parent;
-  }
-}
+import '../config/load-env.js';
+import { workspaceRoot } from '../config/workspace.js';
 
 /**
  * Where the dataset parquet files (notices.parquet, documents.parquet) are.
@@ -22,7 +8,7 @@ function findWorkspaceRoot(start = process.cwd()): string {
  * the files were downloaded (e.g. /data).
  */
 export const datasetParquetDir = path.resolve(
-  findWorkspaceRoot(),
+  workspaceRoot,
   process.env.POTUZHNI_PARQUET_DIR ?? 'data',
 );
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @nx-target-name: serve
+import './config/load-env.js';
 import './settings.js';
 
 import cors from 'cors';
