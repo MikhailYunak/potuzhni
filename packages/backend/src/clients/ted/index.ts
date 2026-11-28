@@ -1,4 +1,8 @@
-export { fromTedCountry, toTedCountry } from './countries.js';
+export {
+  type CountryCodes,
+  loadCountryCodes,
+  toTedCountries,
+} from './countries.js';
 export {
   TED_MAX_FIELDS_PER_PAGE,
   TED_MAX_PAGE_NUMBER_RESULTS,

@@ -28,6 +28,10 @@ A AND (B OR C) AND NOT D               ... SORT BY publication-date DESC   (ASC 
 ```
 
 Countries are ISO-3 in TED (`FIN`); `buildTedQuery` accepts ISO-2 (`FI`) and maps it.
+The code list is not hardcoded: `countries.ts` loads all 249 ISO 3166-1 countries once from a
+public JSON ([lukes/ISO-3166-Countries-with-Regional-Codes](https://github.com/lukes/ISO-3166-Countries-with-Regional-Codes),
+no key; override with `COUNTRY_CODES_URL`). Only the EU aliases `EL` (Greece) and `UK` are added.
+If the list can't be loaded, ISO-3 input still works and `buyerCountry` stays ISO-3.
 Prefer `buildTedQuery(filters)` over hand-written queries.
 
 ## Functions (`index.ts`)
@@ -54,4 +58,5 @@ Prefer `buildTedQuery(filters)` over hand-written queries.
 
 `pnpm nx run backend:ted-try --outputStyle=stream`
 
-Env: `TED_MIN_INTERVAL_MS` (default 1000), `TED_TIMEOUT_MS` (default 20000).
+Env: `TED_MIN_INTERVAL_MS` (default 1000), `TED_TIMEOUT_MS` (default 20000),
+`COUNTRY_CODES_URL` (optional).

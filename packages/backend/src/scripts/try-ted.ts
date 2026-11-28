@@ -22,7 +22,11 @@ const filters = {
   stages: ['competition' as const],
   publishedLastDays: 7,
 };
-show('buildTedQuery', buildTedQuery(filters));
+show('buildTedQuery', await buildTedQuery(filters));
+show(
+  'buildTedQuery, countries outside Europe + EU aliases',
+  await buildTedQuery({ countries: ['US', 'jp', 'BRA', 'EL', 'UK'] }),
+);
 
 const open = await searchTedNotices(filters, { limit: 3 });
 show(`open FI calls, last 7 days (total ${open.totalCount})`, open.notices);

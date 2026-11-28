@@ -2,7 +2,7 @@
 // Raw shapes seen on the live API:
 //   numbers as strings ("20000000"), dates with a zone ("2026-12-11Z", "2026-11-27+01:00"),
 //   per-lot arrays (["36"]), i18n text as { eng: "...", fin: "..." } or { fin: ["..."] }.
-import { fromTedCountry } from './countries.js';
+import type { CountryCodes } from './countries.js';
 import type { TedRawNotice } from './ted-client.js';
 
 /** Fields requested for every search (28 fields: up to 250 notices per page fits the 10k cap). */
@@ -141,7 +141,11 @@ export function noticePdfUrl(publicationNumber: string): string {
   return `https://ted.europa.eu/en/notice/${publicationNumber}/pdf`;
 }
 
-export function normalizeTedNotice(raw: TedRawNotice): TedNotice {
+/** `countries` converts the buyer country to the dataset's ISO-2; without it TED's ISO-3 is kept. */
+export function normalizeTedNotice(
+  raw: TedRawNotice,
+  countries?: CountryCodes,
+): TedNotice {
   const publicationNumber = String(raw['publication-number'] ?? '');
 
   const codes = asArray(raw['received-submissions-type-code']);
@@ -179,7 +183,7 @@ export function normalizeTedNotice(raw: TedRawNotice): TedNotice {
         ? `${description.slice(0, 600)}…`
         : description,
     buyerName: i18nList(raw['buyer-name'])[0] ?? null,
-    buyerCountry: country ? fromTedCountry(country) : null,
+    buyerCountry: country ? (countries?.toDataset(country) ?? country) : null,
     cpv: unique(
       [
         ...asArray(raw['main-classification-proc']),

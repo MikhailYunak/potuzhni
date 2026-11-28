@@ -3,7 +3,7 @@
 //   field=value, field IN (a b), field~"phrase", FT~"phrase" (full text),
 //   48* (prefix), NOT, AND/OR, ( ), >= / <= on dates as YYYYMMDD or today(-N),
 //   SORT BY <field> DESC   (ASC is rejected; omit SORT BY for relevance order).
-import { toTedCountry } from './countries.js';
+import { toTedCountries } from './countries.js';
 
 /** Common TED notice types (eForms `notice-type`). A trailing `*` matches a family. */
 export const TED_NOTICE_TYPES = {
@@ -24,7 +24,7 @@ export interface TedFilters {
   titleText?: string;
   /** Buyer name contains this text. */
   buyerName?: string;
-  /** Buyer countries, ISO-2 (FI) or ISO-3 (FIN). */
+  /** Buyer countries, any ISO 3166-1 country: ISO-2 (FI, US) or ISO-3 (FIN, USA). EL/UK work too. */
   countries?: string[];
   /** CPV codes; fewer than 8 digits is a prefix (`48` = software, `3311` = medical devices). */
   cpv?: string[];
@@ -96,7 +96,7 @@ function range(field: string, from?: string, to?: string): string[] {
 }
 
 /** Structured filters -> TED expert query. Throws on invalid values. */
-export function buildTedQuery(filters: TedFilters): string {
+export async function buildTedQuery(filters: TedFilters): Promise<string> {
   const parts: string[] = [];
 
   if (filters.text) parts.push(`FT~${tedPhrase(filters.text)}`);
@@ -106,9 +106,7 @@ export function buildTedQuery(filters: TedFilters): string {
     parts.push(`buyer-name~${tedPhrase(filters.buyerName)}`);
   if (filters.countries?.length) {
     parts.push(
-      inList('buyer-country', [
-        ...new Set(filters.countries.map(toTedCountry)),
-      ]),
+      inList('buyer-country', await toTedCountries(filters.countries)),
     );
   }
   if (filters.cpv?.length) {

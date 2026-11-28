@@ -70,7 +70,7 @@ export const tedSearchNotices = tool({
     countries: z
       .array(z.string())
       .optional()
-      .describe('Buyer countries, ISO-2 like FI, NO, DE'),
+      .describe('Buyer countries, any ISO code: FI, NO, DE, US or FIN, USA'),
     cpv: z
       .array(z.string())
       .optional()

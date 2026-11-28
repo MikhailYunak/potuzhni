@@ -1,4 +1,6 @@
 // High-level TED operations used by routes, scripts and agent tools.
+
+import { loadCountryCodes } from './countries.js';
 import {
   TED_MAX_PAGE_NUMBER_RESULTS,
   TED_MAX_PAGE_SIZE,
@@ -29,6 +31,13 @@ export interface TedSearchResult {
   notices: TedNotice[];
 }
 
+/** Normaliser with dataset-style country codes, or TED's ISO-3 if the code list is unavailable. */
+async function normalizer() {
+  const countries = await loadCountryCodes().catch(() => undefined);
+  return (raw: Parameters<typeof normalizeTedNotice>[0]) =>
+    normalizeTedNotice(raw, countries);
+}
+
 function checkPaging(limit: number, page: number) {
   if (limit < 1 || limit > TED_MAX_PAGE_SIZE) {
     throw new Error(`limit must be 1–${TED_MAX_PAGE_SIZE}`);
@@ -46,26 +55,23 @@ export async function searchTedByQuery(
   { limit = 20, page = 1, scope = 'ALL' }: TedSearchOptions = {},
 ): Promise<TedSearchResult> {
   checkPaging(limit, page);
-  const response = await tedSearch({
-    query,
-    fields: [...TED_NOTICE_FIELDS],
-    limit,
-    page,
-    scope,
-  });
+  const [response, normalize] = await Promise.all([
+    tedSearch({ query, fields: [...TED_NOTICE_FIELDS], limit, page, scope }),
+    normalizer(),
+  ]);
   return {
     query,
     totalCount: response.totalNoticeCount,
-    notices: response.notices.map(normalizeTedNotice),
+    notices: response.notices.map(normalize),
   };
 }
 
 /** Searches TED with structured filters (see TedFilters). */
-export function searchTedNotices(
+export async function searchTedNotices(
   filters: TedFilters,
   options?: TedSearchOptions,
 ): Promise<TedSearchResult> {
-  return searchTedByQuery(buildTedQuery(filters), options);
+  return searchTedByQuery(await buildTedQuery(filters), options);
 }
 
 /** One notice by publication number (`825248-2026`), or null if TED has none. */
@@ -122,11 +128,13 @@ export async function* iterateTedNotices(
   filters: TedFilters | string,
   maxNotices = 1000,
 ): AsyncGenerator<TedNotice[]> {
-  const query = typeof filters === 'string' ? filters : buildTedQuery(filters);
+  const query =
+    typeof filters === 'string' ? filters : await buildTedQuery(filters);
+  const normalize = await normalizer();
   for await (const page of tedIterate(
     { query, fields: [...TED_NOTICE_FIELDS], limit: TED_MAX_PAGE_SIZE },
     maxNotices,
   )) {
-    yield page.map(normalizeTedNotice);
+    yield page.map(normalize);
   }
 }
