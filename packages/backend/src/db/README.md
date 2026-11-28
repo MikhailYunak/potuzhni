@@ -1,4 +1,4 @@
-# Viran dataset reader (DuckDB)
+# Dataset reader (DuckDB)
 
 Reads the Viran Hugging Face dataset (`notices.parquet`, `documents.parquet`) with
 DuckDB. Nothing is imported or copied: an in-memory DuckDB holds only **views** over
@@ -10,11 +10,11 @@ the parquet files, and every query reads the files directly.
 2. `hf auth login`, then from the repo root:
    `hf download viran-ai/win-before-the-tender-drops --repo-type dataset --include "data/*" --local-dir .`
    (puts `notices.parquet` and `documents.parquet` into `<repo>/data`)
-3. Elsewhere (e.g. a server), set `VIRAN_PARQUET_DIR` to the folder with the two parquet files.
+3. Elsewhere (e.g. a server), set `POTUZHNI_PARQUET_DIR` to the folder with the two parquet files.
 
 The dataset folder is git-ignored: it carries a research licence and buyers' personal data.
 
-## Views (`viran-db.ts`)
+## Views (`dataset-db.ts`)
 
 | View        | One row per                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------ |
@@ -25,30 +25,30 @@ The dataset folder is git-ignored: it carries a research licence and buyers' per
 | `ted_extra` | notice with TED eForms fields: `eu_funds`, `framework`, `renewal_max`, `duration_end`, ... |
 | `documents` | document file with extracted `text` (`--- page N ---` markers in PDFs)                     |
 
-## Read functions (`viran-reader.ts`)
+## Read functions (`dataset-reader.ts`)
 
 `getOverview`, `searchNotices`, `getTender`, `findExpiringContracts`,
 `findSingleBidAwards`, `searchDocuments`, `getDocumentText`, `runReadOnlySql`.
 Use these from routes and agent tools.
 
-## HTTP (`routes/viran.ts`)
+## HTTP (`routes/dataset.ts`)
 
 ```
-GET  /api/viran/overview
-GET  /api/viran/notices?q=&country=&type=&cpv=&buyer=&buyerId=&from=&to=&limit=
-GET  /api/viran/tenders/:tenderId
-GET  /api/viran/contracts/expiring?from=&to=&country=&cpv=&singleBid=true&limit=
-GET  /api/viran/awards/single-bid?country=&cpv=&from=&limit=
-GET  /api/viran/documents/search?q=&tenderId=&limit=
-GET  /api/viran/documents/:documentId?offset=&length=
-POST /api/viran/sql   {"sql": "SELECT ...", "limit": 200}
+GET  /api/dataset/overview
+GET  /api/dataset/notices?q=&country=&type=&cpv=&buyer=&buyerId=&from=&to=&limit=
+GET  /api/dataset/tenders/:tenderId
+GET  /api/dataset/contracts/expiring?from=&to=&country=&cpv=&singleBid=true&limit=
+GET  /api/dataset/awards/single-bid?country=&cpv=&from=&limit=
+GET  /api/dataset/documents/search?q=&tenderId=&limit=
+GET  /api/dataset/documents/:documentId?offset=&length=
+POST /api/dataset/sql   {"sql": "SELECT ...", "limit": 200}
 ```
 
 Dates are `YYYY-MM-DD`, `cpv` is a CPV code prefix (`33` = medical equipment).
 
 ## Smoke test
 
-`pnpm nx run backend:viran-try --outputStyle=stream` runs every read function once.
+`pnpm nx run backend:dataset-try --outputStyle=stream` runs every read function once.
 
 ## Safety
 

@@ -1,7 +1,7 @@
 import { type DuckDBValue, StatementType } from '@duckdb/node-api';
-import { getViranDb, queryRows, type Row } from './viran-db.js';
+import { getDatasetDb, queryRows, type Row } from './dataset-db.js';
 
-// Typed read functions over the Viran views (see viran-db.ts). These are what
+// Typed read functions over the dataset views (see dataset-db.ts). These are what
 // routes and agent tools should call; each returns small JSON-safe row lists.
 
 const MAX_LIMIT = 500;
@@ -289,7 +289,7 @@ export async function getDocumentText(
  * other than a single SELECT is rejected, and the row count is capped.
  */
 export async function runReadOnlySql(sql: string, limit = 200): Promise<Row[]> {
-  const db = await getViranDb();
+  const db = await getDatasetDb();
   const con = await db.connect();
   try {
     const statements = await con.extractStatements(sql);

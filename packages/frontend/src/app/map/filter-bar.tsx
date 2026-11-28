@@ -68,7 +68,7 @@ export function FilterBar({
     <div className="pointer-events-auto flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card/90 px-4 py-3 shadow-lg backdrop-blur">
       <div className="mr-2 flex flex-col">
         <span className="font-mono text-[10px] uppercase tracking-widest text-accent">
-          Viran
+          POTUZHNI
         </span>
         <span className="text-base font-semibold text-foreground">
           Tender map

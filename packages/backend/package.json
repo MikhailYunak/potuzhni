@@ -46,10 +46,10 @@
           "cwd": "packages/backend"
         }
       },
-      "viran-try": {
+      "dataset-try": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx src/scripts/try-viran.ts",
+          "command": "tsx src/scripts/try-dataset.ts",
           "cwd": "packages/backend"
         }
       },

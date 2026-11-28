@@ -1,6 +1,6 @@
-// Smoke test for the Viran dataset reader: runs each read function once and
+// Smoke test for the dataset reader: runs each read function once and
 // prints a short result, so you can see the data and check nothing is broken.
-//   pnpm nx run backend:viran-try
+//   pnpm nx run backend:dataset-try
 import {
   findExpiringContracts,
   findSingleBidAwards,
@@ -10,7 +10,7 @@ import {
   runReadOnlySql,
   searchDocuments,
   searchNotices,
-} from '../db/viran-reader.js';
+} from '../db/dataset-reader.js';
 
 const short = (value: unknown, max = 90) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value);

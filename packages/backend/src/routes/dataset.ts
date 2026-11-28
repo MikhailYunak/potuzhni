@@ -9,19 +9,19 @@ import {
   runReadOnlySql,
   searchDocuments,
   searchNotices,
-} from '../db/viran-reader.js';
+} from '../db/dataset-reader.js';
 
-// HTTP access to the Viran dataset reader. Every endpoint returns JSON.
-//   GET  /api/viran/overview
-//   GET  /api/viran/notices?q=&country=&type=&cpv=&buyer=&buyerId=&from=&to=&limit=
-//   GET  /api/viran/tenders/:tenderId
-//   GET  /api/viran/contracts/expiring?from=&to=&country=&cpv=&singleBid=true&limit=
-//   GET  /api/viran/awards/single-bid?country=&cpv=&from=&limit=
-//   GET  /api/viran/documents/search?q=&tenderId=&limit=
-//   GET  /api/viran/documents/:documentId?offset=&length=
-//   POST /api/viran/sql   { "sql": "SELECT ...", "limit": 200 }
+// HTTP access to the dataset reader. Every endpoint returns JSON.
+//   GET  /api/dataset/overview
+//   GET  /api/dataset/notices?q=&country=&type=&cpv=&buyer=&buyerId=&from=&to=&limit=
+//   GET  /api/dataset/tenders/:tenderId
+//   GET  /api/dataset/contracts/expiring?from=&to=&country=&cpv=&singleBid=true&limit=
+//   GET  /api/dataset/awards/single-bid?country=&cpv=&from=&limit=
+//   GET  /api/dataset/documents/search?q=&tenderId=&limit=
+//   GET  /api/dataset/documents/:documentId?offset=&length=
+//   POST /api/dataset/sql   { "sql": "SELECT ...", "limit": 200 }
 
-export const viranRouter: Router = Router();
+export const datasetRouter: Router = Router();
 
 const date = z
   .string()
@@ -63,12 +63,12 @@ function handle<T>(
   };
 }
 
-viranRouter.get(
+datasetRouter.get(
   '/overview',
   handle(z.object({}), () => ({}), getOverview),
 );
 
-viranRouter.get(
+datasetRouter.get(
   '/notices',
   handle(
     z.object({
@@ -96,7 +96,7 @@ viranRouter.get(
   ),
 );
 
-viranRouter.get(
+datasetRouter.get(
   '/tenders/:tenderId',
   handle(
     z.object({ tenderId: z.string().uuid() }),
@@ -105,7 +105,7 @@ viranRouter.get(
   ),
 );
 
-viranRouter.get(
+datasetRouter.get(
   '/contracts/expiring',
   handle(
     z.object({
@@ -126,7 +126,7 @@ viranRouter.get(
   ),
 );
 
-viranRouter.get(
+datasetRouter.get(
   '/awards/single-bid',
   handle(
     z.object({ country: text, cpv: text, from: date, limit }),
@@ -135,7 +135,7 @@ viranRouter.get(
   ),
 );
 
-viranRouter.get(
+datasetRouter.get(
   '/documents/search',
   handle(
     z.object({
@@ -148,7 +148,7 @@ viranRouter.get(
   ),
 );
 
-viranRouter.get(
+datasetRouter.get(
   '/documents/:documentId',
   handle(
     z.object({
@@ -162,7 +162,7 @@ viranRouter.get(
   ),
 );
 
-viranRouter.post(
+datasetRouter.post(
   '/sql',
   handle(
     z.object({ sql: z.string().min(1), limit }),

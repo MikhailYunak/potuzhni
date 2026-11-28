@@ -1,4 +1,4 @@
-# Backend architecture
+# POTUZHNI backend architecture
 
 Express 5 API + agents built with the [Vercel AI SDK](https://ai-sdk.dev) (`ai` v5).
 Data comes from the Viran parquet dataset (DuckDB views, see `src/db/README.md`)
@@ -36,7 +36,7 @@ reusable from routes, scripts and tests. Agents never run SQL themselves; they c
 
 | Prefix       | Router             | What                                              |
 | ------------ | ------------------ | ------------------------------------------------- |
-| `/api/viran` | `routes/viran.ts`  | Read the Viran dataset (notices, tenders, docs, SQL) |
+| `/api/dataset` | `routes/dataset.ts`  | Read the Viran dataset (notices, tenders, docs, SQL) |
 | `/api/map`   | `routes/map.ts`    | Tender points and filters for the frontend map    |
 
 ## Adding an agent
@@ -45,13 +45,13 @@ reusable from routes, scripts and tests. Agents never run SQL themselves; they c
 // src/agents/expiring-contracts/agent.ts
 import { Experimental_Agent as Agent, stepCountIs } from 'ai';
 import { getModel } from '../../ai/model.js';
-import { viranTools } from '../../tools/viran.js';
+import { datasetTools } from '../../tools/dataset.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 
 export const expiringContractsAgent = new Agent({
   model: getModel(),
   system: SYSTEM_PROMPT,
-  tools: viranTools,
+  tools: datasetTools,
   stopWhen: stepCountIs(8),
 });
 
@@ -67,5 +67,5 @@ export const expiringContractsAgent = new Agent({
   them so every prediction is traceable to real dated notices (a judging criterion).
 - **Reuse tools.** Tool sets are shared objects; an agent picks a subset with `activeTools`.
 - **Docs, not memory.** Check AI SDK v5 APIs in the docs (context7 `/vercel/ai`) before using them.
-- **Env:** `OPEN_ROUTER` (API key), `OPENROUTER_MODEL` (default model), `VIRAN_PARQUET_DIR` (optional),
+- **Env:** `OPEN_ROUTER` (API key), `OPENROUTER_MODEL` (default model), `POTUZHNI_PARQUET_DIR` (optional),
   `TED_MIN_INTERVAL_MS` / `TED_TIMEOUT_MS` (TED client pacing, optional).
