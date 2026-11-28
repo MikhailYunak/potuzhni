@@ -39,52 +39,17 @@
         ],
         "executor": "nx:noop"
       },
-      "config-try": {
+      "cpv-vocabulary": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx --conditions=@org/source src/scripts/try-config.ts",
+          "command": "tsx src/scripts/build-cpv-vocabulary.ts",
           "cwd": "packages/backend"
         }
       },
-      "ted-try": {
+      "products": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx --conditions=@org/source src/scripts/try-ted.ts",
-          "cwd": "packages/backend"
-        }
-      },
-      "dataset-try": {
-        "executor": "nx:run-commands",
-        "options": {
-          "command": "tsx --conditions=@org/source src/scripts/try-dataset.ts",
-          "cwd": "packages/backend"
-        }
-      },
-      "agents": {
-        "executor": "nx:run-commands",
-        "options": {
-          "command": "tsx src/scripts/run-v3-agents.ts",
-          "cwd": "packages/backend"
-        }
-      },
-      "search-try": {
-        "executor": "nx:run-commands",
-        "options": {
-          "command": "tsx --conditions=@org/source src/scripts/try-search.ts",
-          "cwd": "packages/backend"
-        }
-      },
-      "search-test": {
-        "executor": "nx:run-commands",
-        "options": {
-          "command": "node --import tsx --test test/search-tool.test.ts",
-          "cwd": "packages/backend"
-        }
-      },
-      "agents-test": {
-        "executor": "nx:run-commands",
-        "options": {
-          "command": "node --import tsx --test test/v3-agents.test.ts test/route-b.test.ts",
+          "command": "tsx src/scripts/export-products.ts",
           "cwd": "packages/backend"
         }
       },
@@ -95,7 +60,7 @@
         ],
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx watch --conditions=@org/source src/main.ts",
+          "command": "tsx watch src/main.ts",
           "cwd": "packages/backend",
           "envFile": ".env"
         }
@@ -104,15 +69,9 @@
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
-    "@openrouter/ai-sdk-provider": "^1.5.4",
-    "@org/contracts": "workspace:*",
-    "ai": "^5.0.0",
-    "cheerio": "^1.2.0",
     "cors": "^2.8.5",
     "dotenv": "^17.0.0",
     "express": "^5.1.0",
-    "ipaddr.js": "^2.5.0",
-    "unpdf": "^2.2.3",
     "zod": "^3.24.0"
   },
   "devDependencies": {
