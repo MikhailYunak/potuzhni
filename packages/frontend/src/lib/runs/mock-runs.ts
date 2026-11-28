@@ -58,93 +58,49 @@ function saveRuns(runs: Record<string, StoredRun>): void {
 
 const joined = (items: string[]) => (items.length ? items.join(', ') : 'any');
 
-function routeSteps(input: RunInput): StepScript[] {
+function runSteps(input: RunInput): StepScript[] {
   const through = `Revealing tenders published through ${input.evaluationThrough}`;
-  if (input.route === 'A') {
-    return [
-      [
-        'history',
-        `Reading notices, lots and awards public by ${input.asOf} (CPV ${joined(input.cpvPrefixes)}; ${joined(input.countries)})`,
-        '214 procedures in scope',
-        1600,
-      ],
-      [
-        'generate',
-        'Proposing hypotheses from expiries, recurring purchases and plans',
-        '3 hypotheses',
-        2200,
-      ],
-      [
-        'evidence',
-        'Linking each hypothesis to named notice and lot records',
-        '5 dated evidence records',
-        1800,
-      ],
-      [
-        'review',
-        'Checking sources, quotes and public dates in a separate call',
-        '3 supported · 1 contradicted · 1 needs review',
-        2000,
-      ],
-      [
-        'dating',
-        'Fitting offsets from earlier completed cases',
-        '2 windows from calibrated lags · 1 from a declared rule',
-        1400,
-      ],
-      [
-        'freeze',
-        'Persisting forecasts before any outcome lookup',
-        '3 forecasts frozen',
-        900,
-      ],
-      ['verify', through, '1 hit · 1 timing miss · 1 unresolved', 2000],
-      ['report', 'Writing report.json and report.md', 'Report ready', 800],
-    ];
-  }
   return [
     [
+      'history',
+      `Reading notices, lots and awards public by ${input.asOf} (CPV ${joined(input.cpvPrefixes)}; ${joined(input.countries)})`,
+      '214 procedures in scope',
+      1600,
+    ],
+    [
       'generate',
-      'Proposing event → purchase mechanisms from the catalog',
-      '5 ideas',
+      'Proposing hypotheses from expiries, recurring purchases and plans',
+      '3 hypotheses',
       2200,
     ],
     [
-      'admission',
-      'Checking product fit, specificity, novelty and budget',
-      '2 admitted for search · 3 skipped with reasons',
-      1500,
+      'evidence',
+      'Linking each hypothesis to named notice and lot records',
+      '5 dated evidence records',
+      1800,
     ],
+    [
+      'review',
+      'Checking sources, quotes and public dates in a separate call',
+      '3 supported · 1 contradicted · 1 needs review',
+      2000,
+    ],
+    [
+      'dating',
+      'Fitting offsets from earlier completed cases',
+      '2 windows from calibrated lags · 1 from a declared rule',
+      1400,
+    ],
+    [
+      'freeze',
+      'Persisting forecasts before any outcome lookup',
+      '3 forecasts frozen',
+      900,
+    ],
+    ['verify', through, '1 hit · 1 timing miss · 1 unresolved', 2000],
+    ['report', 'Writing report.json and report.md', 'Report ready', 800],
   ];
 }
-
-// Route B pauses for the operator handoff, then continues with these steps.
-const ROUTE_B_AFTER_EXPORT: StepScript[] = [
-  [
-    'import',
-    'Binding the export to hypothesis H-2',
-    '6 sources · 3 findings · 1 undated lead',
-    1500,
-  ],
-  [
-    'review',
-    'Checking sources, quotes and public dates in a separate call',
-    '2 supported · 1 needs review',
-    1800,
-  ],
-  [
-    'dating',
-    'Too few completed cases: asking the Forecast Agent',
-    '1 heuristic window from the Forecast Agent · 1 abstained',
-    1200,
-  ],
-  [
-    'freeze',
-    'Persisting forecasts before any outcome lookup',
-    '1 forecast frozen',
-    900,
-  ],
-];
 
 function buildScript(input: RunInput): ScriptLine[] {
   const lines: ScriptLine[] = [];
@@ -173,51 +129,8 @@ function buildScript(input: RunInput): ScriptLine[] {
     return true;
   };
 
-  for (const step of routeSteps(input)) {
+  for (const step of runSteps(input)) {
     if (!runStep(step)) return lines;
-  }
-
-  if (input.route === 'B') {
-    lines.push({
-      at: t,
-      type: 'step',
-      step: 'export',
-      status: 'running',
-      message: 'Saving the prompt and hypothesis ID for the search tool',
-    });
-    t += 900;
-    lines.push({
-      at: t,
-      type: 'run.awaiting_export',
-      step: 'export',
-      status: 'paused',
-      message:
-        'Paused: run the search tool, then import its Obsidian export with the CLI import command',
-    });
-    t += 5000;
-    lines.push({
-      at: t,
-      type: 'step',
-      step: 'export',
-      status: 'done',
-      message: 'Export imported (the mock resumes on its own)',
-    });
-    t += 300;
-    for (const step of ROUTE_B_AFTER_EXPORT) {
-      if (!runStep(step)) return lines;
-    }
-    runStep([
-      'verify',
-      `Revealing tenders published through ${input.evaluationThrough}`,
-      '1 unresolved: the window is still open',
-      1800,
-    ]);
-    runStep([
-      'report',
-      'Writing report.json and report.md',
-      'Report ready',
-      800,
-    ]);
   }
 
   lines.push({
@@ -290,7 +203,6 @@ export function getMockReport(id: string): RunReport {
   let status: RunStatus = 'running';
   if (last?.type === 'run.finished') status = 'finished';
   else if (last?.type === 'run.error') status = 'failed';
-  else if (last?.type === 'run.awaiting_export') status = 'awaiting_export';
 
   // Parsed like a real report, so the mock cannot drift from the contract.
   return RunReportSchema.parse({

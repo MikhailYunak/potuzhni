@@ -1,4 +1,4 @@
-import type { RunInput, RunRoute } from '@org/contracts';
+import type { RunInput } from '@org/contracts';
 import { Loader2, Play } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -11,10 +11,8 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { countryName } from '@/lib/countries';
-import { ROUTE_HINTS, ROUTE_LABELS } from '@/lib/runs/steps';
+import { useProductSearch } from '@/lib/products-api';
 import { CPV_DIVISIONS } from '../map/format';
 import { MultiSelect, type Option } from './multi-select';
 
@@ -23,19 +21,8 @@ export type FormErrors = Partial<Record<keyof RunInput, string>>;
 const today = () => new Date().toISOString().slice(0, 10);
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
-/** Products typed one per line, without blanks. */
-export function catalogItems(input: RunInput): string[] {
-  return input.catalog.map((line) => line.trim()).filter(Boolean);
-}
-
 export function validateRunInput(input: RunInput): FormErrors {
   const errors: FormErrors = {};
-  if (input.route === 'B' && !input.supplier.trim()) {
-    errors.supplier = 'Route B needs the supplier.';
-  }
-  if (input.route === 'B' && catalogItems(input).length === 0) {
-    errors.catalog = 'Route B needs at least one product.';
-  }
   if (input.cpvPrefixes.length === 0) {
     errors.cpvPrefixes = 'Pick at least one CPV prefix.';
   }
@@ -75,26 +62,23 @@ const CPV_OPTIONS: Option[] = [
 const cpvFromSearch = (search: string) =>
   /^\d{2,8}$/.test(search) ? search : null;
 
+// Any product the user types, as long as it has a letter (digits alone look
+// like a CPV code, which the list already answers).
+const productFromSearch = (search: string) =>
+  search.length <= 200 && /\p{L}/u.test(search) ? search : null;
+
 interface FieldProps {
   id: string;
   label: string;
   hint?: string;
   error?: string;
-  /** For a control that is not an input (a button group): label it by id. */
-  group?: boolean;
   children: ReactNode;
 }
 
-function Field({ id, label, hint, error, group, children }: FieldProps) {
+function Field({ id, label, hint, error, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-2">
-      {group ? (
-        <span id={`${id}-label`} className="text-sm leading-none font-medium">
-          {label}
-        </span>
-      ) : (
-        <Label htmlFor={id}>{label}</Label>
-      )}
+      <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
         <p className="text-xs text-destructive">{error}</p>
@@ -124,6 +108,14 @@ export function RunForm({
   countryOptions,
 }: RunFormProps) {
   const [attempted, setAttempted] = useState(false);
+  const [productQuery, setProductQuery] = useState('');
+  const productSearch = useProductSearch(productQuery);
+  // A picked product is kept by its name, like one the user types in.
+  const productOptions: Option[] = productSearch.products.map((product) => ({
+    value: product.name,
+    label: product.name,
+    group: productQuery.trim() ? 'Matches' : 'Most used in the dataset',
+  }));
   const errors = attempted ? validateRunInput(value) : {};
   const set = (patch: Partial<RunInput>) => onChange({ ...value, ...patch });
 
@@ -138,42 +130,15 @@ export function RunForm({
       <CardHeader>
         <CardTitle>Search</CardTitle>
         <CardDescription>
-          Pick a route and the scope. The run may only use what was public by
-          the forecast date.
+          Pick the scope. The run may only use what was public by the forecast
+          date.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
-          <Field id="route" label="Route" hint={ROUTE_HINTS[value.route]} group>
-            <ToggleGroup
-              aria-labelledby="route-label"
-              type="single"
-              variant="outline"
-              className="w-full"
-              value={value.route}
-              onValueChange={(route) => {
-                if (route) set({ route: route as RunRoute });
-              }}
-              disabled={locked}
-            >
-              {(['A', 'B'] as const).map((route) => (
-                <ToggleGroupItem
-                  key={route}
-                  value={route}
-                  className="h-auto flex-1 flex-col items-start gap-0.5 px-3 py-2 text-left whitespace-normal"
-                >
-                  <span className="font-mono text-xs">Route {route}</span>
-                  <span className="text-xs font-normal">
-                    {ROUTE_LABELS[route]}
-                  </span>
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </Field>
-
           <Field
             id="supplier"
-            label={value.route === 'B' ? 'Supplier' : 'Supplier (optional)'}
+            label="Supplier (optional)"
             hint="The company we look for tenders for."
             error={errors.supplier}
           >
@@ -188,18 +153,28 @@ export function RunForm({
           </Field>
 
           <Field
-            id="catalog"
-            label={value.route === 'B' ? 'Products' : 'Products (optional)'}
-            hint="One product per line, as the supplier actually sells it."
-            error={errors.catalog}
+            id="product"
+            label="Product (optional)"
+            hint="Pick from the dataset's products, or type your own as the supplier sells it."
           >
-            <Textarea
-              id="catalog"
-              className="min-h-20"
-              placeholder={'Operating tables\nSterilizers'}
-              value={value.catalog.join('\n')}
-              onChange={(e) => set({ catalog: e.target.value.split('\n') })}
-              aria-invalid={errors.catalog ? true : undefined}
+            <MultiSelect
+              id="product"
+              single
+              options={productOptions}
+              value={value.product ? [value.product] : []}
+              onChange={([product = '']) => set({ product })}
+              onSearchChange={setProductQuery}
+              shouldFilter={false}
+              placeholder="Choose a product"
+              searchPlaceholder="Operating tables…"
+              emptyText={
+                productSearch.loading
+                  ? 'Searching…'
+                  : productSearch.failed
+                    ? 'Could not load products. Type your own.'
+                    : 'No match. Type your own product.'
+              }
+              toCustom={productFromSearch}
               disabled={locked}
             />
           </Field>

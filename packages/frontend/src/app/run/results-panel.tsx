@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { countryName } from '@/lib/countries';
-import { ROUTE_LABELS, VERDICT_LABELS } from '@/lib/runs/steps';
+import { VERDICT_LABELS } from '@/lib/runs/steps';
 import { EvidenceRow } from './evidence-row';
 import { ForecastCard } from './forecast-card';
 import { Eyebrow } from './labels';
@@ -51,9 +51,7 @@ function RunSummary({ report }: { report: RunReport }) {
         <span className="font-mono text-[10px] uppercase tracking-widest text-accent">
           POTUZHNI · Run results
         </span>
-        <h1 className="text-lg font-semibold">
-          Route {input.route} · {ROUTE_LABELS[input.route]}
-        </h1>
+        <h1 className="text-lg font-semibold">Tender forecasts</h1>
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
         <Fact label="Supplier">{input.supplier || '—'}</Fact>
@@ -197,18 +195,8 @@ export function ResultsPanel({ report }: { report: RunReport }) {
                 <span className="truncate text-xs text-muted-foreground">
                   {h.buyer}
                 </span>
-                {h.searchDecision !== 'not_needed' && (
-                  <Badge variant="outline" className="ml-auto shrink-0">
-                    {h.searchDecision === 'searched' ? 'Searched' : 'Skipped'}
-                  </Badge>
-                )}
               </div>
               <p className="text-sm">{h.mechanism}</p>
-              {h.searchReason && (
-                <p className="text-xs text-muted-foreground">
-                  {h.searchReason}
-                </p>
-              )}
             </li>
           ))}
         </ul>

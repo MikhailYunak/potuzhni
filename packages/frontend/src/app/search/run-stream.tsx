@@ -1,10 +1,9 @@
-import type { RunRoute, StepStatus } from '@org/contracts';
+import type { StepStatus } from '@org/contracts';
 import {
   ArrowRight,
   Circle,
   CircleCheck,
   CircleMinus,
-  CirclePause,
   CircleX,
   Loader2,
   RotateCcw,
@@ -21,7 +20,6 @@ import {
 } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
-import { ROUTE_LABELS } from '@/lib/runs/steps';
 import type { RunStreamState, StepState } from '@/lib/runs/use-run-stream';
 import { cn } from '@/lib/utils';
 
@@ -31,7 +29,6 @@ const STATUS_ICON: Record<StepStatus, ReactNode> = {
   done: <CircleCheck className="size-4 text-emerald-400" />,
   skipped: <CircleMinus className="size-4 text-muted-foreground" />,
   failed: <CircleX className="size-4 text-destructive" />,
-  paused: <CirclePause className="size-4 text-amber-400" />,
 };
 
 const STATUS_TEXT: Record<StepStatus, string> = {
@@ -40,14 +37,12 @@ const STATUS_TEXT: Record<StepStatus, string> = {
   done: 'Done',
   skipped: 'Skipped',
   failed: 'Failed',
-  paused: 'Paused',
 };
 
 const RUN_BADGE: Record<RunStreamState['status'], string> = {
   idle: 'Not started',
   connecting: 'Connecting',
   running: 'Running',
-  awaiting_export: 'Awaiting export',
   finished: 'Finished',
   failed: 'Failed',
 };
@@ -102,12 +97,11 @@ function Notice({
   tone,
   children,
 }: {
-  tone: 'info' | 'warning' | 'error' | 'success';
+  tone: 'info' | 'error' | 'success';
   children: ReactNode;
 }) {
   const tones = {
     info: 'border-border bg-muted/60',
-    warning: 'border-amber-400/40 bg-amber-400/10',
     error: 'border-destructive/40 bg-destructive/10',
     success: 'border-emerald-400/40 bg-emerald-400/10',
   };
@@ -124,7 +118,6 @@ function Notice({
 }
 
 interface RunStreamProps {
-  route: RunRoute;
   state: RunStreamState;
   runId: string | null;
   mock: boolean;
@@ -135,7 +128,6 @@ interface RunStreamProps {
 }
 
 export function RunStream({
-  route,
   state,
   runId,
   mock,
@@ -159,8 +151,8 @@ export function RunStream({
           <CardTitle>Run progress</CardTitle>
           <CardDescription>
             {active
-              ? `Route ${route} · ${ROUTE_LABELS[route]}`
-              : `The steps of route ${route}. They start when you run the search.`}
+              ? 'Each step reports here as it runs.'
+              : 'The steps of a run. They start when you run the search.'}
           </CardDescription>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -177,8 +169,6 @@ export function RunStream({
               state.status === 'failed' && 'bg-destructive/15 text-destructive',
               state.status === 'finished' &&
                 'bg-emerald-400/15 text-emerald-300',
-              state.status === 'awaiting_export' &&
-                'bg-amber-400/15 text-amber-300',
             )}
           >
             {RUN_BADGE[state.status]}
@@ -202,18 +192,6 @@ export function RunStream({
             <StepRow key={step.id} step={step} />
           ))}
         </ol>
-
-        {state.status === 'awaiting_export' && (
-          <Notice tone="warning">
-            <p className="font-medium">Waiting for the search tool export</p>
-            <p className="text-muted-foreground">
-              Run the search tool for the saved hypothesis, then import its
-              Obsidian export with the CLI <code>import</code> command for run{' '}
-              <code className="font-mono">{runId}</code>. The run continues here
-              once the import lands.
-            </p>
-          </Notice>
-        )}
 
         {state.status === 'failed' && (
           <Notice tone="error">
@@ -249,9 +227,7 @@ export function RunStream({
                 Run ID{' '}
                 <code className="font-mono text-foreground">{runId}</code>
               </span>
-              {(state.status === 'finished' ||
-                state.status === 'failed' ||
-                state.status === 'awaiting_export') && (
+              {(state.status === 'finished' || state.status === 'failed') && (
                 <Button size="sm" variant="ghost" onClick={onNewSearch}>
                   <RotateCcw />
                   New search

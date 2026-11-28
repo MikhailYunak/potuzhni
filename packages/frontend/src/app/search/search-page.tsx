@@ -1,4 +1,4 @@
-import type { RunInput, RunRoute } from '@org/contracts';
+import type { RunInput } from '@org/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -7,25 +7,20 @@ import { type CountBy, fetchMapFilterOptions } from '@/lib/map-api';
 import { createRun, fetchRunReport, MOCK_RUNS } from '@/lib/runs/runs-api';
 import { useRunStream } from '@/lib/runs/use-run-stream';
 import type { Option } from './multi-select';
-import { catalogItems, RunForm } from './run-form';
+import { RunForm } from './run-form';
 import { RunStream } from './run-stream';
 
 // First live case from the brief: Finland and one CPV group.
 const DEFAULT_INPUT: RunInput = {
-  route: 'A',
   supplier: '',
-  catalog: [],
+  product: '',
   cpvPrefixes: ['331'],
   countries: ['FI'],
   asOf: '2026-07-01',
   evaluationThrough: new Date().toISOString().slice(0, 10),
 };
 
-const BUSY: ReadonlySet<string> = new Set([
-  'connecting',
-  'running',
-  'awaiting_export',
-]);
+const BUSY: ReadonlySet<string> = new Set(['connecting', 'running']);
 
 function countryOptions(countries: CountBy[] | null): Option[] {
   if (!countries) {
@@ -43,11 +38,6 @@ function countryOptions(countries: CountBy[] | null): Option[] {
   }));
 }
 
-interface ActiveRun {
-  id: string;
-  route: RunRoute;
-}
-
 /** Page 1: the search form and the live stream of the run it starts. */
 export function SearchPage() {
   const navigate = useNavigate();
@@ -55,7 +45,8 @@ export function SearchPage() {
   const runParam = params.get('run');
 
   const [input, setInput] = useState<RunInput>(DEFAULT_INPUT);
-  const [activeRun, setActiveRun] = useState<ActiveRun | null>(null);
+  // The run the page shows: `?run=` once its report has loaded.
+  const [runId, setRunId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [countries, setCountries] = useState<Option[]>(() =>
     countryOptions(null),
@@ -77,7 +68,7 @@ export function SearchPage() {
   useEffect(() => {
     if (!runParam) {
       activeId.current = null;
-      setActiveRun(null);
+      setRunId(null);
       return;
     }
     if (runParam === activeId.current) return;
@@ -86,7 +77,7 @@ export function SearchPage() {
       .then((report) => {
         activeId.current = runParam;
         setInput(report.input);
-        setActiveRun({ id: runParam, route: report.input.route });
+        setRunId(runParam);
       })
       .catch((err: Error) => {
         if (err.name === 'AbortError') return;
@@ -96,8 +87,7 @@ export function SearchPage() {
     return () => controller.abort();
   }, [runParam, setParams]);
 
-  const runId = activeRun?.id ?? null;
-  const stream = useRunStream(runId, activeRun?.route ?? input.route);
+  const stream = useRunStream(runId);
   const autoOpen =
     stream.status === 'finished' &&
     runId !== null &&
@@ -120,7 +110,7 @@ export function SearchPage() {
     const clean: RunInput = {
       ...input,
       supplier: input.supplier.trim(),
-      catalog: catalogItems(input),
+      product: input.product.trim(),
     };
     setStarting(true);
     try {
@@ -128,7 +118,7 @@ export function SearchPage() {
       startedHere.current = id;
       activeId.current = id;
       setInput(clean);
-      setActiveRun({ id, route: clean.route });
+      setRunId(id);
       setParams({ run: id });
     } catch (err) {
       toast.error(
@@ -176,7 +166,6 @@ export function SearchPage() {
             countryOptions={countries}
           />
           <RunStream
-            route={activeRun?.route ?? input.route}
             state={stream}
             runId={runId}
             mock={MOCK_RUNS}
