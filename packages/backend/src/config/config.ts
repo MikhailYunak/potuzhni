@@ -3,8 +3,17 @@ import path from 'node:path';
 import { z } from 'zod';
 import { workspaceRoot } from './workspace.js';
 
-export const AGENT_ROLES = ['generator', 'reviewer', 'forecast'] as const;
+/** Chat-model roles; `extractor` is the search tool's structured-output call. */
+export const AGENT_ROLES = [
+  'generator',
+  'reviewer',
+  'forecast',
+  'extractor',
+] as const;
 export type AgentRole = (typeof AGENT_ROLES)[number];
+/** Roles that spend budget: the chat roles plus the JEV decisions model. */
+export type BudgetRole = AgentRole | 'judge';
+export type SearchEngine = 'brave' | 'serpapi';
 
 const defaultModel = 'openai/gpt-6-luna';
 const blank = (value: unknown) =>
@@ -13,16 +22,11 @@ const optionalKey = z.preprocess(blank, z.string().trim().optional());
 const withDefault = <T extends z.ZodTypeAny>(schema: T, value: z.input<T>) =>
   z.preprocess(blank, schema.default(value));
 
-const model = withDefault(
-  z
-    .string()
-    .trim()
-    .regex(
-      /^[\w.-]+\/[\w.:-]+$/,
-      'Use an OpenRouter model id like vendor/model',
-    ),
-  defaultModel,
-);
+const modelId = z
+  .string()
+  .trim()
+  .regex(/^[\w.-]+\/[\w.:-]+$/, 'Use an OpenRouter model id like vendor/model');
+const model = withDefault(modelId, defaultModel);
 const usd = z.coerce.number().finite().positive();
 const envSchema = z
   .object({
@@ -31,6 +35,10 @@ const envSchema = z
     VIRAN_GENERATOR_MODEL: model,
     VIRAN_REVIEWER_MODEL: model,
     VIRAN_FORECAST_MODEL: model,
+    VIRAN_EXTRACTOR_MODEL: model,
+    OPENROUTER_JEV_MODEL: withDefault(modelId, 'typesafe/jev-1.14'),
+    BRAVE_API_KEY: optionalKey,
+    SERPAPI_API_KEY: optionalKey,
     VIRAN_RUN_BUDGET_USD: withDefault(usd, 0.5),
     VIRAN_TOTAL_BUDGET_USD: withDefault(usd, 30),
     VIRAN_MAX_ANGLES: withDefault(z.coerce.number().int().min(1).max(20), 5),
@@ -57,7 +65,14 @@ export function buildConfig(source: NodeJS.ProcessEnv = process.env) {
       generator: env.VIRAN_GENERATOR_MODEL,
       reviewer: env.VIRAN_REVIEWER_MODEL,
       forecast: env.VIRAN_FORECAST_MODEL,
+      extractor: env.VIRAN_EXTRACTOR_MODEL,
     } satisfies Record<AgentRole, string>,
+    /** JEV decisions model (OpenRouter Decisions API, not a chat model). */
+    judgeModel: env.OPENROUTER_JEV_MODEL,
+    searchKeys: {
+      brave: env.BRAVE_API_KEY,
+      serpapi: env.SERPAPI_API_KEY,
+    } satisfies Record<SearchEngine, string | undefined>,
     budget: {
       runUsd: env.VIRAN_RUN_BUDGET_USD,
       totalUsd: env.VIRAN_TOTAL_BUDGET_USD,
@@ -66,6 +81,10 @@ export function buildConfig(source: NodeJS.ProcessEnv = process.env) {
     paths: {
       runsDir: path.join(stateDir, 'runs'),
       spendFile: path.join(stateDir, 'spend.json'),
+      /** Search tool runs: `<searchDir>/<runId>/report.json`, traces, Obsidian notes. */
+      searchDir: path.join(stateDir, 'search'),
+      /** Fetched page text, shared by search runs. */
+      pageCacheDir: path.join(stateDir, 'page-cache'),
     },
   };
 }
