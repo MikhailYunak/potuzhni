@@ -60,6 +60,20 @@
           "cwd": "packages/backend"
         }
       },
+      "agents": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx src/scripts/run-v3-agents.ts",
+          "cwd": "packages/backend"
+        }
+      },
+      "agents-test": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "node --import tsx --test test/v3-agents.test.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "serve": {
         "continuous": true,
         "dependsOn": [

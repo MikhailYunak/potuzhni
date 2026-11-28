@@ -21,13 +21,13 @@ type StreamPart =
 
 // Cost and limit accounting for one workflow run. getModel(role, budget) wraps the
 // model so every LLM call is checked before it starts and its OpenRouter cost is
-// recorded after it ends. Searches and page fetches are counted the same way.
+// recorded after it ends.
 //
 // The check runs before each call, so the call that crosses the limit still finishes;
 // the next one throws BudgetExceededError. The workflow catches it, saves the run
 // state with snapshot(), and can resume later with RunBudget.restore().
 
-export type BudgetKind = 'run' | 'total' | 'searches' | 'fetches';
+export type BudgetKind = 'run' | 'total';
 
 export class BudgetExceededError extends Error {
   constructor(
@@ -52,23 +52,17 @@ export interface LlmCall {
 
 export interface BudgetSnapshot {
   spentUsd: number;
-  searches: number;
-  fetches: number;
   calls: LlmCall[];
 }
 
 export interface BudgetLimits {
   runUsd: number;
   totalUsd: number;
-  searches: number;
-  fetches: number;
 }
 
 const defaultLimits = (): BudgetLimits => ({
   runUsd: config.budget.runUsd,
   totalUsd: config.budget.totalUsd,
-  searches: config.limits.searches,
-  fetches: config.limits.fetches,
 });
 
 /** Spend over all runs, kept in `<stateDir>/spend.json`. */
@@ -114,7 +108,7 @@ export class RunBudget {
   ) {
     this.state = snapshot
       ? structuredClone(snapshot)
-      : { spentUsd: 0, searches: 0, fetches: 0, calls: [] };
+      : { spentUsd: 0, calls: [] };
     this.total = new TotalSpend(spendFile);
   }
 
@@ -156,8 +150,7 @@ export class RunBudget {
     });
   }
 
-  /** Records a call made outside the AI SDK (e.g. the Decisions API judge). */
-  recordCost(
+  private recordCost(
     role: AgentRole,
     modelId: string,
     call: Pick<LlmCall, 'inputTokens' | 'outputTokens' | 'costUsd'>,
@@ -170,39 +163,6 @@ export class RunBudget {
     });
     this.state.spentUsd += call.costUsd;
     this.total.add(call.costUsd);
-  }
-
-  /** Counts one web search; throws when the run's search limit is reached. */
-  useSearch(): void {
-    if (this.state.searches >= this.limits.searches) {
-      throw new BudgetExceededError(
-        'searches',
-        this.state.searches,
-        this.limits.searches,
-      );
-    }
-    this.state.searches += 1;
-  }
-
-  /** Counts one page fetch; throws when the run's fetch limit is reached. */
-  useFetch(): void {
-    if (this.state.fetches >= this.limits.fetches) {
-      throw new BudgetExceededError(
-        'fetches',
-        this.state.fetches,
-        this.limits.fetches,
-      );
-    }
-    this.state.fetches += 1;
-  }
-
-  /** Cost per role, for the report's "actual cost of the run". */
-  costByRole(): Partial<Record<AgentRole, number>> {
-    const out: Partial<Record<AgentRole, number>> = {};
-    for (const call of this.state.calls) {
-      out[call.role] = (out[call.role] ?? 0) + call.costUsd;
-    }
-    return out;
   }
 
   snapshot(): BudgetSnapshot {
