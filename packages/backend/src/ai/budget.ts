@@ -5,7 +5,7 @@ import type {
   LanguageModelUsage,
   ProviderMetadata,
 } from 'ai';
-import { type AgentRole, config } from '../config/config.js';
+import { type AgentRole, type BudgetRole, config } from '../config/config.js';
 
 /** A part of a raw model stream (`ai` does not re-export the provider type). */
 type StreamPart =
@@ -41,7 +41,7 @@ export class BudgetExceededError extends Error {
 }
 
 export interface LlmCall {
-  role: AgentRole;
+  role: BudgetRole;
   modelId: string;
   inputTokens: number;
   outputTokens: number;
@@ -150,8 +150,9 @@ export class RunBudget {
     });
   }
 
-  private recordCost(
-    role: AgentRole,
+  /** Records a call made outside the AI SDK, e.g. the JEV judge on the Decisions API. */
+  recordCost(
+    role: BudgetRole,
     modelId: string,
     call: Pick<LlmCall, 'inputTokens' | 'outputTokens' | 'costUsd'>,
   ): void {

@@ -67,6 +67,20 @@
           "cwd": "packages/backend"
         }
       },
+      "search-try": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx --conditions=@org/source src/scripts/try-search.ts",
+          "cwd": "packages/backend"
+        }
+      },
+      "search-test": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "node --import tsx --test test/search-tool.test.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "agents-test": {
         "executor": "nx:run-commands",
         "options": {
@@ -93,9 +107,12 @@
     "@openrouter/ai-sdk-provider": "^1.5.4",
     "@org/contracts": "workspace:*",
     "ai": "^5.0.0",
+    "cheerio": "^1.2.0",
     "cors": "^2.8.5",
     "dotenv": "^17.0.0",
     "express": "^5.1.0",
+    "ipaddr.js": "^2.5.0",
+    "unpdf": "^2.2.3",
     "zod": "^3.24.0"
   },
   "devDependencies": {

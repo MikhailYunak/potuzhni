@@ -4,7 +4,16 @@ import { getModel } from '../ai/model.js';
 import { AGENT_ROLES, config } from '../config/config.js';
 
 console.log('OpenRouter key:', config.openRouterKey ? 'set' : 'not set');
-console.log('Models:', config.models);
+console.log('Models:', { ...config.models, judge: config.judgeModel });
+console.log(
+  'Search keys:',
+  Object.fromEntries(
+    Object.entries(config.searchKeys).map(([k, v]) => [
+      k,
+      v ? 'set' : 'not set',
+    ]),
+  ),
+);
 console.log('Budget:', config.budget);
 console.log('Limits:', config.limits);
 console.log('Paths:', config.paths);
