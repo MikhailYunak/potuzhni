@@ -2,25 +2,7 @@
 // A query must find pre-tender evidence (decisions, plans, budgets, news), so a query
 // aimed at a procurement notice portal is dropped: those pages are outcomes Y, not
 // early signals X. Queries in syntax the search engines do not support are dropped too.
-
-/** Procurement notice portals: their pages announce tenders, they do not predict them. */
-const TENDER_PORTALS = [
-  'hankintailmoitukset.fi',
-  'hilma',
-  'ted.europa.eu',
-  'doffin.no',
-  'e-avrop.com',
-  'tendsign.com',
-  'opic.com',
-  'mercell.com',
-  'evergabe',
-  'service.bund.de',
-  'eu-supply.com',
-  'udbud.dk',
-  'kommersannons',
-  // tenderned.nl, etenders, find-tender, tenders.* …
-  'tender',
-];
+import { isTenderPortal } from '../clients/search/tender-portals.js';
 
 export type QueryProblem = 'tender_portal' | 'unsupported_syntax' | 'too_long';
 
@@ -32,11 +14,8 @@ export function queryProblem(query: string): QueryProblem | null {
   // Brave/Google query or silently change its meaning.
   if (/[;|]/.test(q) || /\bsite:\S*\*/i.test(q) || /\s(OR|AND)\s/.test(q))
     return 'unsupported_syntax';
-  const sites = [...q.matchAll(/\bsite:(\S+)/gi)].map((m) =>
-    m[1].toLowerCase(),
-  );
-  if (sites.some((site) => TENDER_PORTALS.some((p) => site.includes(p))))
-    return 'tender_portal';
+  const sites = [...q.matchAll(/\bsite:(\S+)/gi)].map((m) => m[1]);
+  if (sites.some(isTenderPortal)) return 'tender_portal';
   return null;
 }
 

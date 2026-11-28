@@ -84,7 +84,7 @@
       "agents-test": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "node --import tsx --test test/v3-agents.test.ts",
+          "command": "node --import tsx --test test/v3-agents.test.ts test/route-b.test.ts",
           "cwd": "packages/backend"
         }
       },
