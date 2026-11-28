@@ -54,3 +54,6 @@ vite.config.*.timestamp*
 /data/
 # hf download metadata
 /.cache/
+
+BRIEF.md
+viran-hackathon-brief-en
