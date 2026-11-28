@@ -76,6 +76,8 @@ async function main(): Promise<void> {
           id: f.id,
           status: f.status,
           type: f.early_signal_type,
+          stance: f.hypothesis_stance,
+          rejection: f.rejection,
           buyer: f.buyer,
           date: f.source_publication_date,
           quote: f.signal_quote,

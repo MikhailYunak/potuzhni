@@ -29,7 +29,7 @@ const idea = {
     publisher: 'Municipal property department',
     documentOrEvent: 'Accessibility plan',
     observableCheck: 'A separate lift installation is listed',
-    query: 'municipal accessibility plan separate lift installation',
+    queries: ['municipal accessibility plan separate lift installation'],
   },
 };
 const evidence = evidenceSchema.parse({
@@ -210,6 +210,38 @@ test('B keeps the same search phrase for different countries while deduplicating
     plan.hypotheses.map(({ search }) => search.status),
     ['ready', 'ready', 'skipped'],
   );
+});
+
+test('B drops tender-portal and broken queries and skips an idea with none left', async () => {
+  const withQueries = (queries: string[]) => ({
+    ...idea,
+    mechanism: `${idea.mechanism} ${queries.length}`,
+    publicSearch: { ...idea.publicSearch, queries },
+  });
+  const plan = await generatePlan(input, [], async () => ({
+    ideas: [
+      withQueries([
+        'site:hankintailmoitukset.fi hissi',
+        'kunta esteettömyyssuunnitelma hissi',
+        'site:*.fi hissi; hissin asennus',
+      ]),
+      withQueries([
+        'site:ted.europa.eu lift',
+        'lift OR elevator tender',
+        'site:doffin.no heis',
+      ]),
+    ],
+  }));
+  const [kept, skipped] = plan.hypotheses;
+  assert.equal(kept.search.status, 'ready');
+  assert.deepEqual(kept.publicSearch?.queries, [
+    'kunta esteettömyyssuunnitelma hissi',
+  ]);
+  assert.match(kept.search.reason, /tender_portal, unsupported_syntax/);
+  assert.match(kept.search.prompt ?? '', /kunta esteettömyyssuunnitelma hissi/);
+  assert.doesNotMatch(kept.search.prompt ?? '', /hankintailmoitukset/);
+  assert.equal(skipped.search.status, 'skipped');
+  assert.match(skipped.search.reason, /No usable query/);
 });
 
 test('A reports no hypotheses without dated history and does not call a model', async () => {

@@ -12,7 +12,8 @@ export const AGENT_ROLES = [
 ] as const;
 export type AgentRole = (typeof AGENT_ROLES)[number];
 /** Roles that spend budget: the chat roles plus the JEV decisions model. */
-export type BudgetRole = AgentRole | 'judge';
+export const BUDGET_ROLES = [...AGENT_ROLES, 'judge'] as const;
+export type BudgetRole = (typeof BUDGET_ROLES)[number];
 export type SearchEngine = 'brave' | 'serpapi';
 
 const defaultModel = 'openai/gpt-6-luna';
