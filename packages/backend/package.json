@@ -42,21 +42,21 @@
       "config-try": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx src/scripts/try-config.ts",
+          "command": "tsx --conditions=@org/source src/scripts/try-config.ts",
           "cwd": "packages/backend"
         }
       },
       "ted-try": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx src/scripts/try-ted.ts",
+          "command": "tsx --conditions=@org/source src/scripts/try-ted.ts",
           "cwd": "packages/backend"
         }
       },
       "dataset-try": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx src/scripts/try-dataset.ts",
+          "command": "tsx --conditions=@org/source src/scripts/try-dataset.ts",
           "cwd": "packages/backend"
         }
       },
@@ -67,7 +67,7 @@
         ],
         "executor": "nx:run-commands",
         "options": {
-          "command": "tsx watch src/main.ts",
+          "command": "tsx watch --conditions=@org/source src/main.ts",
           "cwd": "packages/backend",
           "envFile": ".env"
         }
@@ -77,6 +77,7 @@
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
     "@openrouter/ai-sdk-provider": "^1.5.4",
+    "@org/contracts": "workspace:*",
     "ai": "^5.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.0.0",

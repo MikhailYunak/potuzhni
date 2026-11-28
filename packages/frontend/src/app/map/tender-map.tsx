@@ -180,10 +180,7 @@ export function TenderMap({ scope, overlay }: TenderMapProps) {
   };
 
   return (
-    <div
-      ref={containerRef}
-      className="relative h-screen w-full overflow-hidden"
-    >
+    <div ref={containerRef} className="relative h-full w-full overflow-hidden">
       <MapGL
         ref={mapRef}
         initialViewState={startView}

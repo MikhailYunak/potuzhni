@@ -1,3 +1,4 @@
+import type { RunInput, RunRoute } from '@org/contracts';
 import { Loader2, Play } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { countryName } from '@/lib/countries';
 import { ROUTE_HINTS, ROUTE_LABELS } from '@/lib/runs/steps';
-import type { RunInput, RunRoute } from '@/lib/runs/types';
 import { CPV_DIVISIONS } from '../map/format';
 import { MultiSelect, type Option } from './multi-select';
 

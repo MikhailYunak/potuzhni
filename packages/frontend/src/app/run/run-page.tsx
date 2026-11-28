@@ -1,3 +1,4 @@
+import type { RunReport } from '@org/contracts';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -6,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import type { TenderScope } from '@/lib/map-api';
 import { fetchRunReport } from '@/lib/runs/runs-api';
-import type { RunReport } from '@/lib/runs/types';
 import { TenderMap } from '../map/tender-map';
-import { RunBar } from './run-bar';
+import { MapBar } from './map-bar';
+import { ResultsPanel } from './results-panel';
 
 function Centered({ children }: { children: ReactNode }) {
   return (
@@ -109,10 +110,21 @@ export function RunPage() {
     );
   }
 
+  // The evidence list comes first; the map shows the run's scope next to it.
   return (
-    <TenderMap
-      scope={scope}
-      overlay={(stats) => <RunBar report={report} stats={stats} />}
-    />
+    <div className="flex h-screen flex-col lg:flex-row">
+      <aside
+        aria-label="Run results"
+        className="max-h-[55vh] shrink-0 overflow-y-auto border-b border-border bg-card/60 lg:max-h-none lg:w-[28rem] lg:border-r lg:border-b-0"
+      >
+        <ResultsPanel report={report} />
+      </aside>
+      <div className="relative min-h-0 min-w-0 flex-1">
+        <TenderMap
+          scope={scope}
+          overlay={(stats) => <MapBar stats={stats} />}
+        />
+      </div>
+    </div>
   );
 }

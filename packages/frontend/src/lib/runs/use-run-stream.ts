@@ -1,7 +1,7 @@
+import type { RunEvent, RunRoute, RunStatus, StepStatus } from '@org/contracts';
 import { useEffect, useReducer } from 'react';
 import { subscribeRunEvents } from './runs-api';
 import { RUN_STEPS } from './steps';
-import type { RunEvent, RunRoute, RunStatus, StepStatus } from './types';
 
 export interface StepState {
   id: string;

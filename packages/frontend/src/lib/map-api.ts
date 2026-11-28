@@ -1,52 +1,23 @@
+import type {
+  MapFilterOptions,
+  MapTender,
+  MapTenderResult,
+  NoticeType,
+} from '@org/contracts';
+
+// The response types come from the shared contract; re-exported for the map UI.
+export type {
+  CountBy,
+  LocationPrecision,
+  MapFilterOptions,
+  MapTender,
+  MapTenderResult,
+  NoticeType,
+} from '@org/contracts';
+
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
-export type NoticeType =
-  | 'prior_info'
-  | 'competition'
-  | 'award'
-  | 'modification'
-  | 'cancellation';
-
-export type LocationPrecision = 'nuts3' | 'region' | 'country';
-
-/** A tender as a map point (GET /api/map/tenders). */
-export interface MapTender {
-  id: string;
-  title: string | null;
-  buyerName: string | null;
-  country: string | null;
-  latestType: NoticeType;
-  lastPublished: string | null;
-  cpv: string | null;
-  value: number | null;
-  currency: string | null;
-  contractEnd: string | null;
-  minBids: number | null;
-  nuts: string;
-  regionName: string;
-  precision: LocationPrecision;
-  lon: number;
-  lat: number;
-}
-
-export interface MapTenderResult {
-  total: number;
-  items: MapTender[];
-}
-
-export interface CountBy {
-  key: string;
-  count: number;
-}
-
-export interface MapFilterOptions {
-  total: number;
-  located: number;
-  countries: CountBy[];
-  stages: CountBy[];
-  cpvDivisions: CountBy[];
-}
-
+/** Query filters of `GET /api/map/tenders`. */
 export interface MapFilters {
   country?: string;
   stage?: NoticeType;

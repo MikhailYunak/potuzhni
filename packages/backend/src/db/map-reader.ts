@@ -1,40 +1,18 @@
-import { NUTS_CENTROIDS } from './nuts-centroids.js';
+import type {
+  CountBy,
+  LocationPrecision,
+  MapFilterOptions,
+  MapTender,
+  MapTenderResult,
+  NoticeType,
+} from '@org/contracts';
 import { queryRows } from './dataset-db.js';
+import { NUTS_CENTROIDS } from './nuts-centroids.js';
 
 // Tenders as map points. The dataset has NUTS region codes but no coordinates,
 // so each tender sits at its region's label point (Eurostat GISCO), spread a
 // little so tenders of one region do not stack. Points are loaded once and kept
 // in memory: ~12k small objects, filtered and ranked per request.
-
-export type NoticeType =
-  | 'prior_info'
-  | 'competition'
-  | 'award'
-  | 'modification'
-  | 'cancellation';
-
-/** How exact the location is: a NUTS3 region, a larger region, or only the country. */
-export type LocationPrecision = 'nuts3' | 'region' | 'country';
-
-export interface MapTender {
-  id: string;
-  title: string | null;
-  buyerName: string | null;
-  country: string | null;
-  latestType: NoticeType;
-  lastPublished: string | null;
-  cpv: string | null;
-  value: number | null;
-  currency: string | null;
-  contractEnd: string | null;
-  minBids: number | null;
-  /** NUTS code the point was placed on, and that region's name. */
-  nuts: string;
-  regionName: string;
-  precision: LocationPrecision;
-  lon: number;
-  lat: number;
-}
 
 export interface MapTenderQuery {
   west: number;
@@ -49,27 +27,6 @@ export interface MapTenderQuery {
   singleBid?: boolean;
   /** Only tenders whose contract ends between today and today + N days. */
   endsWithinDays?: number;
-}
-
-export interface MapTenderResult {
-  /** Tenders matching the filters inside the bounds. */
-  total: number;
-  /** The highest-priority `limit` of them. */
-  items: MapTender[];
-}
-
-export interface CountBy {
-  key: string;
-  count: number;
-}
-
-export interface MapFilters {
-  /** Tenders in the dataset, and how many of them could be placed on the map. */
-  total: number;
-  located: number;
-  countries: CountBy[];
-  stages: CountBy[];
-  cpvDivisions: CountBy[];
 }
 
 // The dataset uses ISO country codes; NUTS uses EL for Greece and UK for the UK.
@@ -285,7 +242,10 @@ export async function getMapTenders(
   return { total, items };
 }
 
-function countBy(points: MapTender[], key: (p: MapTender) => string | null) {
+function countBy(
+  points: MapTender[],
+  key: (p: MapTender) => string | null,
+): CountBy[] {
   const counts = new Map<string, number>();
   for (const p of points) {
     const k = key(p);
@@ -296,7 +256,7 @@ function countBy(points: MapTender[], key: (p: MapTender) => string | null) {
     .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
 }
 
-export async function getMapFilters(): Promise<MapFilters> {
+export async function getMapFilters(): Promise<MapFilterOptions> {
   const { total, points } = await getStore();
   return {
     total,

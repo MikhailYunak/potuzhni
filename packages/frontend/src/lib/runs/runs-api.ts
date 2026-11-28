@@ -1,5 +1,15 @@
+import {
+  CreateRunResponseSchema,
+  type RunEvent,
+  RunEventSchema,
+  type RunEventType,
+  RunEventTypeSchema,
+  type RunInput,
+  RunInputSchema,
+  type RunReport,
+  RunReportSchema,
+} from '@org/contracts';
 import { createMockRun, getMockReport, subscribeMockRun } from './mock-runs';
-import type { RunEvent, RunEventType, RunInput, RunReport } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -9,12 +19,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
  */
 export const MOCK_RUNS = import.meta.env.VITE_MOCK_RUNS !== 'false';
 
-const EVENT_TYPES: RunEventType[] = [
-  'step',
-  'run.awaiting_export',
-  'run.finished',
-  'run.error',
-];
+const EVENT_TYPES = RunEventTypeSchema.options;
 const TERMINAL: ReadonlySet<RunEventType> = new Set([
   'run.finished',
   'run.error',
@@ -23,24 +28,32 @@ const TERMINAL: ReadonlySet<RunEventType> = new Set([
 /** EventSource retries on its own; give up after this many failures in a row. */
 const MAX_FAILED_RECONNECTS = 5;
 
+/** The first problem of a failed contract check, as one readable line. */
+function describe(error: {
+  issues: { path: (string | number)[]; message: string }[];
+}): string {
+  const issue = error.issues[0];
+  return issue ? `${issue.path.join('.') || 'value'}: ${issue.message}` : '';
+}
+
 async function readError(res: Response, fallback: string): Promise<Error> {
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   return new Error(data.error ?? `${fallback} (${res.status})`);
 }
 
 export async function createRun(input: RunInput): Promise<string> {
-  if (MOCK_RUNS) return createMockRun(input);
+  const checked = RunInputSchema.safeParse(input);
+  if (!checked.success) throw new Error(describe(checked.error));
+  if (MOCK_RUNS) return createMockRun(checked.data);
   const res = await fetch(`${API_URL}/api/runs`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(input),
+    body: JSON.stringify(checked.data),
   });
   if (!res.ok) throw await readError(res, 'Could not start the run');
-  const data = (await res.json()) as { runId?: unknown };
-  if (typeof data.runId !== 'string') {
-    throw new Error('The server did not return a run ID');
-  }
-  return data.runId;
+  const data = CreateRunResponseSchema.safeParse(await res.json());
+  if (!data.success) throw new Error('The server did not return a run ID');
+  return data.data.runId;
 }
 
 export async function fetchRunReport(
@@ -53,22 +66,20 @@ export async function fetchRunReport(
     { signal },
   );
   if (!res.ok) throw await readError(res, 'Could not load the run');
-  return (await res.json()) as RunReport;
+  // The schema also fills the records of stages that have not run yet.
+  const report = RunReportSchema.safeParse(await res.json());
+  if (!report.success) {
+    throw new Error(
+      `The report does not match the contract (${describe(report.error)})`,
+    );
+  }
+  return report.data;
 }
 
 function parseEvent(data: string, fallbackType: RunEventType): RunEvent {
-  const raw = JSON.parse(data) as Partial<RunEvent>;
-  if (typeof raw.seq !== 'number' || typeof raw.message !== 'string') {
-    throw new Error('Malformed run event');
-  }
-  return {
-    seq: raw.seq,
-    type: raw.type ?? fallbackType,
-    step: raw.step ?? null,
-    status: raw.status ?? null,
-    message: raw.message,
-    ts: raw.ts ?? new Date().toISOString(),
-  };
+  const raw = JSON.parse(data) as Record<string, unknown>;
+  // A named SSE event may leave its type out of the payload.
+  return RunEventSchema.parse({ type: fallbackType, ...raw });
 }
 
 export interface RunStreamHandlers {

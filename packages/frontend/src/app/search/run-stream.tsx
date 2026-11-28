@@ -1,3 +1,4 @@
+import type { RunRoute, StepStatus } from '@org/contracts';
 import {
   ArrowRight,
   Circle,
@@ -21,7 +22,6 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { ROUTE_LABELS } from '@/lib/runs/steps';
-import type { RunRoute, StepStatus } from '@/lib/runs/types';
 import type { RunStreamState, StepState } from '@/lib/runs/use-run-stream';
 import { cn } from '@/lib/utils';
 

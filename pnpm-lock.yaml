@@ -251,6 +251,9 @@ importers:
       '@openrouter/ai-sdk-provider':
         specifier: ^1.5.4
         version: 1.5.4(ai@5.0.291(zod@3.25.76))(zod@3.25.76)
+      '@org/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       ai:
         specifier: ^5.0.0
         version: 5.0.291(zod@3.25.76)
@@ -274,8 +277,20 @@ importers:
         specifier: ^4.19.0
         version: 4.23.15
 
+  packages/contracts:
+    dependencies:
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
   packages/frontend:
     dependencies:
+      '@org/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@radix-ui/react-slot':
         specifier: ^1.1.0
         version: 1.5.0(@types/react@19.3.0)(react@19.3.1)

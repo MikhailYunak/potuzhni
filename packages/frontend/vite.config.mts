@@ -1,9 +1,9 @@
 /// <reference types='vitest' />
 import path from 'node:path';
-import tailwindcss from '@tailwindcss/vite';
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defaultClientConditions, defineConfig } from 'vite';
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
@@ -12,6 +12,8 @@ export default defineConfig(() => ({
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
     },
+    // Workspace packages (e.g. @org/contracts) are read from source, not dist.
+    conditions: ['@org/source', ...defaultClientConditions],
   },
   server: {
     port: 4200,

@@ -1,4 +1,4 @@
-import type { RunRoute, Verdict } from './types';
+import type { RunRoute, Verdict } from '@org/contracts';
 
 export interface StepDef {
   id: string;

@@ -1,12 +1,13 @@
-import type {
-  RunEvent,
-  RunEventType,
-  RunInput,
-  RunReport,
-  RunStatus,
-  StepStatus,
-  Verdict,
-} from './types';
+import {
+  type RunEvent,
+  type RunEventType,
+  type RunInput,
+  type RunReport,
+  RunReportSchema,
+  type RunStatus,
+  type StepStatus,
+} from '@org/contracts';
+import { buildMockRecords } from './mock-report';
 
 // A browser-only stand-in for the run engine, used until `/api/runs` exists.
 // Each run is a timed script of events, stored with its start time in
@@ -70,25 +71,25 @@ function routeSteps(input: RunInput): StepScript[] {
       [
         'generate',
         'Proposing hypotheses from expiries, recurring purchases and plans',
-        '4 hypotheses',
+        '3 hypotheses',
         2200,
       ],
       [
         'evidence',
         'Linking each hypothesis to named notice and lot records',
-        '9 dated evidence records',
+        '5 dated evidence records',
         1800,
       ],
       [
         'review',
         'Checking sources, quotes and public dates in a separate call',
-        '6 supported · 2 contradicted · 1 needs review',
+        '3 supported · 1 contradicted · 1 needs review',
         2000,
       ],
       [
         'dating',
         'Fitting offsets from earlier completed cases',
-        '3 windows from calibrated lags · 1 abstained',
+        '2 windows from calibrated lags · 1 from a declared rule',
         1400,
       ],
       [
@@ -133,8 +134,8 @@ const ROUTE_B_AFTER_EXPORT: StepScript[] = [
   ],
   [
     'dating',
-    'Looking for a declared rule or calibrated lags',
-    '1 window from a declared rule · 1 abstained',
+    'Too few completed cases: asking the Forecast Agent',
+    '1 heuristic window from the Forecast Agent · 1 abstained',
     1200,
   ],
   [
@@ -274,9 +275,11 @@ export function subscribeMockRun(
   };
 }
 
-const OUTCOMES: Record<RunInput['route'], Partial<Record<Verdict, number>>> = {
-  A: { hit: 1, timing_miss: 1, unresolved: 1 },
-  B: { unresolved: 1 },
+const EMPTY_RECORDS = {
+  hypotheses: [],
+  evidence: [],
+  forecasts: [],
+  outcomes: [],
 };
 
 export function getMockReport(id: string): RunReport {
@@ -289,21 +292,15 @@ export function getMockReport(id: string): RunReport {
   else if (last?.type === 'run.error') status = 'failed';
   else if (last?.type === 'run.awaiting_export') status = 'awaiting_export';
 
-  const finished = status === 'finished';
-  const routeA = run.input.route === 'A';
-  return {
+  // Parsed like a real report, so the mock cannot drift from the contract.
+  return RunReportSchema.parse({
     runId: run.id,
     status,
     input: run.input,
     synthetic: true,
-    counts: finished
-      ? {
-          hypotheses: routeA ? 4 : 5,
-          evidence: routeA ? 9 : 3,
-          forecasts: routeA ? 3 : 1,
-        }
-      : { hypotheses: 0, evidence: 0, forecasts: 0 },
-    outcomes: finished ? OUTCOMES[run.input.route] : {},
+    ...(status === 'finished'
+      ? buildMockRecords(run.input, run.createdAt)
+      : EMPTY_RECORDS),
     costUsd: null,
-  };
+  });
 }
