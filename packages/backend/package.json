@@ -5,6 +5,13 @@
   "type": "module",
   "nx": {
     "targets": {
+      "test": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "node --import tsx --test test/*.test.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "prune-lockfile": {
         "dependsOn": [
           "build"
@@ -61,8 +68,7 @@
         "executor": "nx:run-commands",
         "options": {
           "command": "tsx watch src/main.ts",
-          "cwd": "packages/backend",
-          "envFile": ".env"
+          "cwd": "packages/backend"
         }
       }
     }

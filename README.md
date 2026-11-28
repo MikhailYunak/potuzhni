@@ -1,3 +1,81 @@
+# POTUZHNI
+
+## Early signal CLI
+
+[TS-script_buscar](TS-script_buscar/README.md) finds early purchase signals.
+It is a separate npm package, connected to the backend and web app.
+Node.js 24 or newer is required.
+
+From the repository root:
+
+```powershell
+Set-Location TS-script_buscar
+npm ci
+npm run check
+npm test
+npm start -- demo
+```
+
+The demo is offline and uses synthetic data. It makes no paid calls.
+Live search needs API keys in a local `.env` file. Copy the names from
+`TS-script_buscar/.env.example`. Never commit keys or private research data.
+The CLI loads its own `.env` first, then the repository root's `.env`.
+Existing process values win.
+
+The CLI was copied from the local `C:\Hacaton\TS-script_buscar` project.
+Its README describes the earlier Python code. Disclose this pre-existing
+work in the team submission.
+
+The original web app setup notes follow.
+
+## Run the app with early signals
+
+Use Node.js 24+ and the pnpm version in `package.json`.
+From this repository root:
+
+```powershell
+npx --yes pnpm@12.21.0 install --frozen-lockfile
+npm run setup:signals
+npx --yes pnpm@12.21.0 dev
+```
+
+Open http://localhost:4200/#signals and click **Run offline demo**.
+This checks the browser, API and real CLI without API keys or paid calls.
+The **Tender map** tab still uses the local dataset described in
+`packages/backend/src/db/README.md`. The signals demo needs no dataset.
+
+For live search, copy `TS-script_buscar/.env.example` to
+`TS-script_buscar/.env` and add your own keys locally. Do not put server
+keys in frontend settings. Enter up to three queries, select a provider,
+check **Use API quota for this search**, then click **Start live search**.
+No search starts when the page loads. Live calls need separate verification.
+
+**Read saved rules** reads the CLI's real notice database. Import notices
+with the CLI first; it does not automatically use the map's DuckDB dataset.
+Search results are research leads, with exact quote checks and human review.
+They do not invent tender dates or lead times. Demo cases are synthetic.
+
+The API accepts `POST /api/signals/runs` with `{"mode":"demo"}`,
+`{"mode":"rules"}`, or `{"mode":"search","engine":"auto",
+"queries":["Finland new school"],"allowPaid":true}`.
+`GET /api/signals/runs` lists recent runs; `GET /api/signals/runs/:id`
+returns status and evidence. One run is active at a time. Runs have a
+10-minute limit. A server restart marks interrupted jobs as failed.
+Check that the old CLI process has stopped before starting a new run.
+
+Job results are in ignored `data/signals/`. Source caches and full model
+traces stay in ignored `TS-script_buscar/data/search-tests/`. The API sends
+evidence fields, not full cached pages or raw model traces. Keep the whole
+repository and install both sets of dependencies when running a built API;
+the backend's `dist` folder alone does not include the CLI.
+
+```powershell
+npx --yes pnpm@12.21.0 nx test backend
+npx --yes pnpm@12.21.0 nx run-many -t build typecheck -p backend frontend
+```
+
+Demo line: "We start a search here. Each result shows its source and rule."
+Russian: «Мы запускаем поиск здесь. Каждый результат показывает источник и правило».
 # New Nx Repository
 
 <a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>

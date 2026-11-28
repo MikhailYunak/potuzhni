@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // @nx-target-name: serve
-import 'dotenv/config';
+import './settings.js';
+
 import cors from 'cors';
 import express from 'express';
-import { mapRouter } from './routes/map.js';
 import { datasetRouter } from './routes/dataset.js';
+import { mapRouter } from './routes/map.js';
+import { createSignalsRouter } from './routes/signals.js';
 
 const host = process.env.HOST ?? 'localhost';
 const port = process.env.PORT ? Number(process.env.PORT) : 3000;
@@ -19,6 +21,7 @@ app.get('/', (_req, res) => {
 
 app.use('/api/dataset', datasetRouter);
 app.use('/api/map', mapRouter);
+app.use('/api/signals', createSignalsRouter());
 
 const server = app.listen(port, host, async (error?: Error) => {
   if (error) {

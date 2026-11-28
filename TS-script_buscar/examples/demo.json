@@ -1,0 +1,43 @@
+[
+  {
+    "source": "synthetic", "notice_ref": "award-1", "tender_id": "old-purchase",
+    "buyer_id": "demo-city", "buyer_name": "Demo City", "country": "FI",
+    "title": "Synthetic furniture contract", "notice_type": "award",
+    "url": "https://example.org/demo/award-1", "published_at": "2025-01-10",
+    "cpv_codes": ["39100000"], "contract_end": "2026-12-31",
+    "end_date_evidence": "SYNTHETIC: This contract ends on 31 December 2026.",
+    "tenders_received": 1, "value": 250000, "currency": "EUR",
+    "value_evidence": "SYNTHETIC: The contract value is EUR 250000.", "demo": true
+  },
+  {
+    "source": "synthetic", "notice_ref": "competition-1", "tender_id": "new-purchase",
+    "buyer_id": "demo-city", "buyer_name": "Demo City", "country": "FI",
+    "title": "Synthetic new furniture tender", "notice_type": "competition",
+    "url": "https://example.org/demo/competition-1", "published_at": "2026-09-01",
+    "cpv_codes": ["39100000"], "demo": true
+  },
+  {
+    "source": "synthetic", "notice_ref": "plan-1", "tender_id": "lab-purchase",
+    "buyer_id": "demo-university", "buyer_name": "Demo University", "country": "FI",
+    "title": "Synthetic plan for lab equipment", "notice_type": "prior_info",
+    "url": "https://example.org/demo/plan-1", "published_at": "2026-02-01",
+    "cpv_codes": ["38000000"], "prior_info_kind": "planned_competition",
+    "prior_info_evidence": "SYNTHETIC: An open competition for lab equipment is planned.",
+    "demo": true
+  },
+  {
+    "source": "synthetic", "notice_ref": "competition-2", "tender_id": "lab-purchase",
+    "buyer_id": "demo-university", "buyer_name": "Demo University", "country": "FI",
+    "title": "Synthetic lab tender", "notice_type": "competition",
+    "url": "https://example.org/demo/competition-2", "published_at": "2026-06-01",
+    "cpv_codes": ["38000000"], "demo": true
+  },
+  {
+    "source": "synthetic", "notice_ref": "award-unmatched", "tender_id": "old-av-purchase",
+    "buyer_id": "demo-library", "buyer_name": "Demo Library", "country": "FI",
+    "title": "Synthetic AV contract with no later tender in this sample", "notice_type": "award",
+    "url": "https://example.org/demo/award-unmatched", "published_at": "2025-05-01",
+    "cpv_codes": ["32320000"], "contract_end": "2026-12-31",
+    "end_date_evidence": "SYNTHETIC: The AV service ends on 31 December 2026.", "demo": true
+  }
+]
