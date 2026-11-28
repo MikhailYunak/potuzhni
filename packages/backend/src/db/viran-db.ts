@@ -108,7 +108,7 @@ async function createInstance(): Promise<DuckDBInstance> {
       throw new Error(
         `Viran parquet file not found: ${file}. Download the dataset ` +
           '(hf download viran-ai/win-before-the-tender-drops --repo-type dataset ' +
-          '--local-dir win-before-the-tender-drops) or set VIRAN_PARQUET_DIR.',
+          '--include "data/*" --local-dir .) or set VIRAN_PARQUET_DIR.',
       );
     }
   }

@@ -18,12 +18,12 @@ function findWorkspaceRoot(start = process.cwd()): string {
 
 /**
  * Where the Viran parquet files (notices.parquet, documents.parquet) are.
- * Defaults to the folder `hf download` creates in the repo root; on a server
- * point VIRAN_PARQUET_DIR at wherever the files were downloaded (e.g. /data/viran).
+ * Defaults to `<repo>/data`; on a server point VIRAN_PARQUET_DIR at wherever
+ * the files were downloaded (e.g. /data).
  */
 export const viranParquetDir = path.resolve(
   findWorkspaceRoot(),
-  process.env.VIRAN_PARQUET_DIR ?? 'win-before-the-tender-drops/data',
+  process.env.VIRAN_PARQUET_DIR ?? 'data',
 );
 
 export const noticesParquet = path.join(viranParquetDir, 'notices.parquet');

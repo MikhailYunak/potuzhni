@@ -8,7 +8,8 @@ the parquet files, and every query reads the files directly.
 
 1. Accept the terms on https://huggingface.co/datasets/viran-ai/win-before-the-tender-drops
 2. `hf auth login`, then from the repo root:
-   `hf download viran-ai/win-before-the-tender-drops --repo-type dataset --local-dir win-before-the-tender-drops`
+   `hf download viran-ai/win-before-the-tender-drops --repo-type dataset --include "data/*" --local-dir .`
+   (puts `notices.parquet` and `documents.parquet` into `<repo>/data`)
 3. Elsewhere (e.g. a server), set `VIRAN_PARQUET_DIR` to the folder with the two parquet files.
 
 The dataset folder is git-ignored: it carries a research licence and buyers' personal data.
