@@ -1,4 +1,4 @@
-# Backend architecture
+# POTUZHNI backend architecture
 
 Express 5 API + agents built with the [Vercel AI SDK](https://ai-sdk.dev) (`ai` v5).
 Data comes from the Viran parquet dataset (DuckDB views, see `src/db/README.md`)
@@ -46,7 +46,7 @@ reusable from routes, scripts and tests. Agents never run SQL themselves; they c
 
 | Prefix       | Router             | What                                              |
 | ------------ | ------------------ | ------------------------------------------------- |
-| `/api/viran` | `routes/viran.ts`  | Read the Viran dataset (notices, tenders, docs, SQL) |
+| `/api/dataset` | `routes/dataset.ts`  | Read the Viran dataset (notices, tenders, docs, SQL) |
 | `/api/map`   | `routes/map.ts`    | Tender points and filters for the frontend map    |
 
 ## Adding an agent
@@ -56,7 +56,7 @@ reusable from routes, scripts and tests. Agents never run SQL themselves; they c
 import { Experimental_Agent as Agent, stepCountIs } from 'ai';
 import type { RunBudget } from '../../ai/budget.js';
 import { getModel } from '../../ai/model.js';
-import { viranTools } from '../../tools/viran.js';
+import { datasetTools } from '../../tools/dataset.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 
 // A factory, not a singleton: each run passes its own budget.
@@ -64,7 +64,7 @@ export const createExpiringContractsAgent = (budget: RunBudget) =>
   new Agent({
     model: getModel('scout', budget),
     system: SYSTEM_PROMPT,
-    tools: viranTools,
+    tools: datasetTools,
     stopWhen: stepCountIs(8),
   });
 

@@ -1,6 +1,10 @@
 import { existsSync } from 'node:fs';
 import { type DuckDBValue, DuckDBInstance } from '@duckdb/node-api';
-import { documentsParquet, noticesParquet, viranParquetDir } from './paths.js';
+import {
+  documentsParquet,
+  noticesParquet,
+  datasetParquetDir,
+} from './paths.js';
 
 export type Row = Record<string, unknown>;
 
@@ -8,7 +12,7 @@ const sqlString = (value: string) =>
   `'${value.replaceAll('\\', '/').replaceAll("'", "''")}'`;
 
 /**
- * Views over the Viran parquet files. Nothing is copied: every query reads the
+ * Views over the dataset parquet files (the Viran PromptHack dataset). Nothing is copied: every query reads the
  * parquet files directly. The views only reshape the data so queries stay short.
  *
  * - notices:   one row per published notice (rows without a type or date dropped)
@@ -106,9 +110,9 @@ async function createInstance(): Promise<DuckDBInstance> {
   for (const file of [noticesParquet, documentsParquet]) {
     if (!existsSync(file)) {
       throw new Error(
-        `Viran parquet file not found: ${file}. Download the dataset ` +
+        `Dataset parquet file not found: ${file}. Download the dataset ` +
           '(hf download viran-ai/win-before-the-tender-drops --repo-type dataset ' +
-          '--include "data/*" --local-dir .) or set VIRAN_PARQUET_DIR.',
+          '--include "data/*" --local-dir .) or set POTUZHNI_PARQUET_DIR.',
       );
     }
   }
@@ -123,7 +127,9 @@ async function createInstance(): Promise<DuckDBInstance> {
     }
     // Queries may only read files inside the parquet folder; then freeze the settings
     // so a query cannot loosen them again.
-    await con.run(`SET allowed_directories = [${sqlString(viranParquetDir)}]`);
+    await con.run(
+      `SET allowed_directories = [${sqlString(datasetParquetDir)}]`,
+    );
     await con.run('SET enable_external_access = false');
     await con.run('SET lock_configuration = true');
   } finally {
@@ -132,8 +138,8 @@ async function createInstance(): Promise<DuckDBInstance> {
   return instance;
 }
 
-/** The shared DuckDB instance with the Viran views, created on first use. */
-export function getViranDb(): Promise<DuckDBInstance> {
+/** The shared DuckDB instance with the dataset views, created on first use. */
+export function getDatasetDb(): Promise<DuckDBInstance> {
   instancePromise ??= createInstance().catch((error) => {
     instancePromise = undefined;
     throw error;
@@ -146,7 +152,7 @@ export async function queryRows(
   sql: string,
   params: DuckDBValue[] = [],
 ): Promise<Row[]> {
-  const db = await getViranDb();
+  const db = await getDatasetDb();
   const con = await db.connect();
   try {
     const reader = await con.runAndReadAll(sql, params);

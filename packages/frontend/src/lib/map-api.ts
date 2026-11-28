@@ -63,7 +63,7 @@ export interface Bounds {
   north: number;
 }
 
-/** A tender with its history (GET /api/viran/tenders/:id). BIGINTs arrive as strings. */
+/** A tender with its history (GET /api/dataset/tenders/:id). BIGINTs arrive as strings. */
 export interface TenderDetail {
   tender_id: string;
   country: string | null;
@@ -132,5 +132,5 @@ export function fetchTenderDetail(
   id: string,
   signal?: AbortSignal,
 ): Promise<TenderDetail> {
-  return getJson(`/api/viran/tenders/${encodeURIComponent(id)}`, signal);
+  return getJson(`/api/dataset/tenders/${encodeURIComponent(id)}`, signal);
 }

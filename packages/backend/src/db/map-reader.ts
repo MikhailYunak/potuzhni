@@ -1,5 +1,5 @@
 import { NUTS_CENTROIDS } from './nuts-centroids.js';
-import { queryRows } from './viran-db.js';
+import { queryRows } from './dataset-db.js';
 
 // Tenders as map points. The dataset has NUTS region codes but no coordinates,
 // so each tender sits at its region's label point (Eurostat GISCO), spread a

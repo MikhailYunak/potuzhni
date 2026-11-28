@@ -3,14 +3,17 @@ import '../config/load-env.js';
 import { workspaceRoot } from '../config/workspace.js';
 
 /**
- * Where the Viran parquet files (notices.parquet, documents.parquet) are.
- * Defaults to `<repo>/data`; on a server point VIRAN_PARQUET_DIR at wherever
+ * Where the dataset parquet files (notices.parquet, documents.parquet) are.
+ * Defaults to `<repo>/data`; on a server point POTUZHNI_PARQUET_DIR at wherever
  * the files were downloaded (e.g. /data).
  */
-export const viranParquetDir = path.resolve(
+export const datasetParquetDir = path.resolve(
   workspaceRoot,
-  process.env.VIRAN_PARQUET_DIR ?? 'data',
+  process.env.POTUZHNI_PARQUET_DIR ?? 'data',
 );
 
-export const noticesParquet = path.join(viranParquetDir, 'notices.parquet');
-export const documentsParquet = path.join(viranParquetDir, 'documents.parquet');
+export const noticesParquet = path.join(datasetParquetDir, 'notices.parquet');
+export const documentsParquet = path.join(
+  datasetParquetDir,
+  'documents.parquet',
+);
