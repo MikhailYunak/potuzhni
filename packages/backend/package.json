@@ -39,6 +39,13 @@
         ],
         "executor": "nx:noop"
       },
+      "config-try": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx src/scripts/try-config.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "ted-try": {
         "executor": "nx:run-commands",
         "options": {

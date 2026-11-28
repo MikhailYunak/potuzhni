@@ -8,7 +8,17 @@ and, later, external APIs such as TED.
 
 ```
 main.ts          Express bootstrap: middleware, mounts routers. No logic.
-ai/model.ts      LLM provider (OpenRouter). getModel(id?) is the only way to get a model.
+config/          config.ts: every model, budget, limit and policy number, read once from
+                 packages/backend/.env and validated with zod (keys listed in .env.example).
+                 load-env.ts: side-effect import that loads packages/backend/.env; import it first
+                 in every entry point. Leaf module: imports nothing from src/.
+ai/model.ts      LLM provider (OpenRouter). getModel(role, budget?) is the only way to get a chat model.
+ai/judge.ts      judge(state, questions, budget?): the JEV decisions model (typesafe/jev-*). It is
+                 not a chat model: it answers typed questions (noul = yes/no 0..1, choice,
+                 score) over the Decisions API, with numbers only and no written reason.
+                 Client: clients/openrouter/decisions.ts.
+ai/budget.ts     RunBudget: per-run cost (OpenRouter usage accounting), total spend in
+                 data/viran/spend.json, search/fetch counters, BudgetExceededError.
 db/              Data access over the parquet files. Plain functions, no `ai` imports.
 clients/         External APIs. Plain functions, no `ai` imports.
                  clients/ted/ = TED Search API (live EU notices), see its README.md.
@@ -44,19 +54,21 @@ reusable from routes, scripts and tests. Agents never run SQL themselves; they c
 ```ts
 // src/agents/expiring-contracts/agent.ts
 import { Experimental_Agent as Agent, stepCountIs } from 'ai';
+import type { RunBudget } from '../../ai/budget.js';
 import { getModel } from '../../ai/model.js';
 import { viranTools } from '../../tools/viran.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 
-export const expiringContractsAgent = new Agent({
-  model: getModel(),
-  system: SYSTEM_PROMPT,
-  tools: viranTools,
-  stopWhen: stepCountIs(8),
-});
+// A factory, not a singleton: each run passes its own budget.
+export const createExpiringContractsAgent = (budget: RunBudget) =>
+  new Agent({
+    model: getModel('scout', budget),
+    system: SYSTEM_PROMPT,
+    tools: viranTools,
+    stopWhen: stepCountIs(8),
+  });
 
-// usage: const { text, steps } = await expiringContractsAgent.generate({ prompt });
-//        expiringContractsAgent.stream({ messages }) for chat UIs
+// usage: const { text, steps } = await createExpiringContractsAgent(budget).generate({ prompt });
 ```
 
 ## Rules of thumb
@@ -67,5 +79,10 @@ export const expiringContractsAgent = new Agent({
   them so every prediction is traceable to real dated notices (a judging criterion).
 - **Reuse tools.** Tool sets are shared objects; an agent picks a subset with `activeTools`.
 - **Docs, not memory.** Check AI SDK v5 APIs in the docs (context7 `/vercel/ai`) before using them.
-- **Env:** `OPEN_ROUTER` (API key), `OPENROUTER_MODEL` (default model), `VIRAN_PARQUET_DIR` (optional),
-  `TED_MIN_INTERVAL_MS` / `TED_TIMEOUT_MS` (TED client pacing, optional).
+- **Env:** one file, `packages/backend/.env`; every key with its default is in `packages/backend/.env.example`.
+  Read settings through `config` (`src/config/config.ts`), not `process.env`. `OPEN_ROUTER` is still
+  accepted as the old name of `OPENROUTER_API_KEY`. Check with
+  `pnpm nx run backend:config-try --outputStyle=stream` (add `-- --ping` to call each model once).
+- **Budget:** inside a run, always `getModel(role, budget)` and call `budget.useSearch()` /
+  `budget.useFetch()` before each web search / page fetch. On `BudgetExceededError` save
+  `budget.snapshot()` with the run state; `RunBudget.restore(snapshot)` resumes.
