@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/backend"
+    },
+    {
+      "path": "./packages/frontend"
+    },
+    {
+      "path": "./packages/business-models"
+    }
+  ],
+  "compilerOptions": {}
+}

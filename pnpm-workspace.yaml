@@ -1,0 +1,10 @@
+packages:
+  - 'packages/*'
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  nx: true
+permissions:
+  dotenv:
+    skills: true

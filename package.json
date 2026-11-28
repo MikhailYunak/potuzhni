@@ -1,0 +1,41 @@
+{
+  "name": "@org/source",
+  "version": "0.0.0",
+  "license": "MIT",
+  "scripts": {
+    "dev": "nx run-many -t serve -p backend frontend",
+    "dev:backend": "nx serve backend",
+    "dev:frontend": "nx serve frontend",
+    "build": "nx run-many -t build",
+    "format": "biome format --write .",
+    "lint": "biome lint ."
+  },
+  "private": true,
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
+    "@nx/js": "24.0.0",
+    "@nx/node": "^24.0.0",
+    "@nx/react": "^24.0.0",
+    "@nx/vite": "24.0.0",
+    "@nx/web": "24.0.0",
+    "@swc-node/register": "1.11.1",
+    "@swc/core": "1.15.8",
+    "@swc/helpers": "0.5.18",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "jiti": "2.4.2",
+    "nx": "24.0.0",
+    "tslib": "^2.3.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.0"
+  },
+  "packageManager": "pnpm@12.21.0+sha512.66fd8278ee28935ce951792d34367ff3af5c432a2756445823029533835b8da529bbe0be5130afd56ed0713fb8789e47bad82d93bd5ae2fe54b15562d6276ef0",
+  "dependencies": {
+    "express": "^5.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

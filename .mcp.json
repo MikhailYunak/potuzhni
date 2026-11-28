@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "server-name": {
+      "url": "https://my-mcp-server.vercel.app/api/mcp"
+    }
+  }
+}
