@@ -1,6 +1,6 @@
 import { type RunInput, RunInputSchema } from '@org/contracts';
-import { useEffect, useRef, useState } from 'react';
 import { Star } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
