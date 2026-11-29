@@ -19,6 +19,7 @@ import { VERDICT_LABELS } from '@/lib/runs/steps';
 import { cn } from '@/lib/utils';
 import { PRECISION_LABELS } from '../map/format';
 import { type MapFocus, TenderMap } from '../map/tender-map';
+import { DeepAnalysisPanel } from '../run/deep-analysis-panel';
 import { Eyebrow, ForecastBlock, SignalQuote } from '../run/run-results';
 
 function FavoriteCard({
@@ -210,6 +211,15 @@ export function FavoritesPage() {
           onSelect={show}
           focus={focus}
           asOf={(point) => byId.get(point.id)?.input.asOf ?? null}
+          sidebarExtra={(point) => {
+            const fav = byId.get(point.id);
+            return fav ? (
+              <DeepAnalysisPanel
+                runId={fav.runId}
+                forecastId={fav.forecast.id}
+              />
+            ) : null;
+          }}
           sidebarActions={(point) => {
             const fav = byId.get(point.id);
             return fav ? (

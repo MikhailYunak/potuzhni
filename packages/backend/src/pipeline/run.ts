@@ -111,75 +111,80 @@ export async function runPipeline(
   await saveReport(report);
 
   try {
-    // 1 · Generator
-    step(
-      'generate',
-      'running',
-      `Writing ${config.limits.hypotheses} hypotheses…`,
-    );
-    const generated = await withRetry(() => generateHypotheses(input));
-    spend(generated.costUsd);
-    report.hypotheses = generated.hypotheses;
-    for (const h of report.hypotheses) emit.hypothesis(h);
-    step('generate', 'done', `${report.hypotheses.length} hypotheses`);
-    await saveReport(report);
-    runUpdate();
+    if (input.sources === 'official') {
+      step('generate', 'skipped', 'Official records only: no hypotheses');
+      step('research', 'skipped', 'Official records only: no web search');
+    } else {
+      // 1 · Generator
+      step(
+        'generate',
+        'running',
+        `Writing ${config.limits.hypotheses} hypotheses…`,
+      );
+      const generated = await withRetry(() => generateHypotheses(input));
+      spend(generated.costUsd);
+      report.hypotheses = generated.hypotheses;
+      for (const h of report.hypotheses) emit.hypothesis(h);
+      step('generate', 'done', `${report.hypotheses.length} hypotheses`);
+      await saveReport(report);
+      runUpdate();
 
-    // 2 · Researcher: the most promising hypotheses, in parallel
-    const chosen = [...report.hypotheses]
-      .sort((a, b) => b.prior - a.prior)
-      .slice(0, config.limits.researched);
-    const budget = new SearchBudget(config.limits.searchesPerRun);
-    let done = 0;
-    step(
-      'research',
-      'running',
-      `Searching the web before ${input.asOf} for ${chosen.length} hypotheses…`,
-    );
-    await mapPool(chosen, config.limits.concurrency, async (h) => {
-      let record: Research;
-      try {
-        const result = await withRetry(() =>
-          researchHypothesis(h, input, budget, (message) =>
-            step(
-              'research',
-              'running',
-              `${done}/${chosen.length} · ${message}`,
-            ),
-          ),
-        );
-        spend(result.costUsd);
-        record = result.research;
-      } catch (error) {
-        record = {
-          hypothesisId: h.id,
-          confidence: 0,
-          kept: false,
-          reason: `Research failed: ${errorText(error)}`,
-          signals: [],
-          searches: 0,
-          dropped: 0,
-          ts: now(),
-        };
-      }
-      done += 1;
-      report.research.push(record);
-      emit.research(record);
+      // 2 · Researcher: the most promising hypotheses, in parallel
+      const chosen = [...report.hypotheses]
+        .sort((a, b) => b.prior - a.prior)
+        .slice(0, config.limits.researched);
+      const budget = new SearchBudget(config.limits.searchesPerRun);
+      let done = 0;
       step(
         'research',
         'running',
-        `${done}/${chosen.length} hypotheses researched`,
+        `Searching the web before ${input.asOf} for ${chosen.length} hypotheses…`,
       );
-    });
-    const researched = report.research.filter((r) => r.kept);
-    const searches = report.research.reduce((n, r) => n + r.searches, 0);
-    step(
-      'research',
-      'done',
-      `${researched.length} of ${chosen.length} kept · ${researched.reduce((n, r) => n + r.signals.length, 0)} signals X · ${searches} searches`,
-    );
-    await saveReport(report);
-    runUpdate();
+      await mapPool(chosen, config.limits.concurrency, async (h) => {
+        let record: Research;
+        try {
+          const result = await withRetry(() =>
+            researchHypothesis(h, input, budget, (message) =>
+              step(
+                'research',
+                'running',
+                `${done}/${chosen.length} · ${message}`,
+              ),
+            ),
+          );
+          spend(result.costUsd);
+          record = result.research;
+        } catch (error) {
+          record = {
+            hypothesisId: h.id,
+            confidence: 0,
+            kept: false,
+            reason: `Research failed: ${errorText(error)}`,
+            signals: [],
+            searches: 0,
+            dropped: 0,
+            ts: now(),
+          };
+        }
+        done += 1;
+        report.research.push(record);
+        emit.research(record);
+        step(
+          'research',
+          'running',
+          `${done}/${chosen.length} hypotheses researched`,
+        );
+      });
+      const researched = report.research.filter((r) => r.kept);
+      const searches = report.research.reduce((n, r) => n + r.searches, 0);
+      step(
+        'research',
+        'done',
+        `${researched.length} of ${chosen.length} kept · ${researched.reduce((n, r) => n + r.signals.length, 0)} signals X · ${searches} searches`,
+      );
+      await saveReport(report);
+      runUpdate();
+    }
 
     // 2b · Official records: code collects TED plans and expiring
     // contracts before C; a model only picks the relevant ones by id.

@@ -3,6 +3,7 @@
 import './config/env.js';
 import cors from 'cors';
 import express from 'express';
+import { analysisRouter } from './routes/analysis.js';
 import { favoritesRouter } from './routes/favorites.js';
 import { productsRouter } from './routes/products.js';
 import { runsRouter } from './routes/runs.js';
@@ -20,6 +21,7 @@ app.get('/', (_req, res) => {
 app.use('/api/products', productsRouter);
 app.use('/api/runs', runsRouter);
 app.use('/api/favorites', favoritesRouter);
+app.use('/api/analysis', analysisRouter);
 
 const server = app.listen(port, host, (error?: Error) => {
   if (error) throw error;

@@ -26,6 +26,7 @@ import {
 } from '@/lib/favorites-api';
 import { resultPoints } from '@/lib/runs/result-points';
 import { fetchRunReport } from '@/lib/runs/runs-api';
+import { DeepAnalysisPanel } from './deep-analysis-panel';
 import { type MapFocus, TenderMap } from '../map/tender-map';
 import { Eyebrow, RunResults } from './run-results';
 
@@ -219,6 +220,9 @@ export function RunPage() {
           onSelect={showForecast}
           focus={focus}
           asOf={input.asOf}
+          sidebarExtra={(point) => (
+            <DeepAnalysisPanel runId={id} forecastId={point.id} />
+          )}
           sidebarActions={(point) => {
             const isSaved = saved.has(favoriteId(id, point.id));
             return (

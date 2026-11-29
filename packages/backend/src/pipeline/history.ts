@@ -127,7 +127,9 @@ async function pinToCallDelays(
       k AS (SELECT t, min(d) AS cd FROM n WHERE nt = 'competition' GROUP BY t)
       SELECT date_diff('day', pd, cd)::INTEGER AS lag
       FROM p JOIN k USING (t)
-      WHERE cd > pd
+      -- A call within two weeks of its prior notice is usually the same
+      -- publication twice, not a planning lead time.
+      WHERE cd >= pd + INTERVAL 14 DAY
       ${countries?.length ? `AND country IN (${countries.map(sqlString).join(', ')})` : ''}
     `);
     return reader.getRowsJson().map((row) => Number(row[0]));

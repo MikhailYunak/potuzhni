@@ -21,7 +21,7 @@ Sphere (CPV) + domain + area + as-of date (C)
  5 Locate       project place → map point (OpenStreetMap)
 ```
 
-Agents are built with the Vercel AI SDK, run through OpenRouter and answer in structured formats. Code owns cutoffs, the forecast formula and verdicts. The run streams to the browser as an AI SDK UI message stream.
+Sources come first. Web results are filtered in code to official sites (governments, municipalities, decision systems, the EU). Official TED records (prior information notices, expiring contracts) are collected by code and only read by a model. A stronger model gives an on-demand deep analysis of one forecast for your business. Agents are built with the Vercel AI SDK, run through OpenRouter and answer in structured formats. Code owns cutoffs, the forecast formula and verdicts. The run streams to the browser as an AI SDK UI message stream.
 
 ## Quick start
 
@@ -41,7 +41,7 @@ For validation against the Viran dataset, put its Parquet files in `data/` (see 
 
 | Command | What it does |
 | --- | --- |
-| `pnpm nx run backend:pipeline -- --cpv 45 --country FI --as-of 2026-05-01` | Runs the whole pipeline in the terminal. Use `--region EUROPE` for a region, or leave out both `--country` and `--region` for the whole world. `--hypotheses` and `--researched` change the run's size. |
+| `pnpm nx run backend:pipeline -- --cpv 45 --country FI --as-of 2026-05-01` | Runs the whole pipeline in the terminal. Use `--region EUROPE` for a region, or leave out both `--country` and `--region` for the whole world. `--city Tampere` limits the official records to that city's buyers, and `--official-only` skips the web search. `--hypotheses` and `--researched` change the run's size. |
 | `pnpm nx run backend:replay -- <runId> [--frozen [--save]]` | Re-forecasts a saved run's signals, or with `--frozen` re-validates its frozen forecasts, without new web searches. |
 | `pnpm nx run backend:export -- <runId>` | Writes the run as Markdown to `docs/runs/<runId>.md`. |
 | `pnpm nx run backend:geocode -- <runId>` | Adds map points to an older run. |

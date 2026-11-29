@@ -14,6 +14,7 @@ const { values } = parseArgs({
     country: { type: 'string', multiple: true },
     region: { type: 'string', multiple: true },
     city: { type: 'string', default: '' },
+    'official-only': { type: 'boolean', default: false },
     'as-of': { type: 'string' },
     hypotheses: { type: 'string' },
     researched: { type: 'string' },
@@ -26,6 +27,7 @@ const input = RunInputSchema.parse({
   countries: (values.country ?? []).flatMap((c) => c.toUpperCase().split(',')),
   regions: (values.region ?? []).flatMap((r) => r.toUpperCase().split(',')),
   city: values.city,
+  sources: values['official-only'] ? 'official' : 'all',
   asOf: values['as-of'],
 });
 if (values.hypotheses) config.limits.hypotheses = Number(values.hypotheses);

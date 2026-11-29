@@ -46,6 +46,11 @@ export const RunInputSchema = z.object({
   regions: z.array(RegionSchema).default([]),
   /** Optional city: official records are limited to its buyers. */
   city: z.string().trim().max(100).default(''),
+  /**
+   * all: hypotheses researched on official websites plus official records;
+   * official: official records only (no web search).
+   */
+  sources: z.enum(['all', 'official']).default('all'),
   /** C: only what was published before this day may be used. */
   asOf: isoDate,
 });
@@ -371,3 +376,34 @@ export const FavoritesResponseSchema = z.object({
   favorites: z.array(FavoriteSchema),
 });
 export type FavoritesResponse = z.infer<typeof FavoritesResponseSchema>;
+
+/** Body of `POST /api/analysis`: one forecast of a saved run, for a business. */
+export const DeepAnalysisRequestSchema = z.object({
+  runId: z.string().min(1),
+  forecastId: z.string().min(1),
+  /** What the supplier sells, its capacity, regions and conditions. */
+  profile: z.string().trim().min(10, 'Describe your business').max(3000),
+});
+export type DeepAnalysisRequest = z.infer<typeof DeepAnalysisRequestSchema>;
+
+/** A stronger model's reading of one forecast for one business. */
+export const DeepAnalysisSchema = z.object({
+  forecastId: z.string(),
+  model: z.string(),
+  /** How well the expected tender fits the business. */
+  fit: z.enum(['strong', 'possible', 'weak']),
+  summary: z.string(),
+  reasons: z.array(z.string()),
+  risks: z.array(z.string()),
+  actions: z.array(
+    z.object({
+      action: z.string(),
+      /** By when (YYYY-MM-DD), if the timeline sets one. */
+      by: isoDate.nullable(),
+    }),
+  ),
+  /** What to find out before bidding. */
+  questions: z.array(z.string()),
+  ts: timestamp,
+});
+export type DeepAnalysis = z.infer<typeof DeepAnalysisSchema>;

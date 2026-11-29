@@ -18,7 +18,7 @@ The method is set out in [`docs/plan.md`](docs/plan.md). The results are in [`do
 
 ## 2. What a run does
 
-A run takes a **sphere** (one CPV prefix), an optional **domain** inside it, an **area** (countries, world regions, or the whole world) and the **as-of date (C)**. Five steps follow. Code owns every transition, cutoff and verdict. The models only fill in their own step and answer in fixed structured formats.
+A run takes a **sphere** (one CPV prefix), an optional **domain** inside it, an **area** (countries, world regions, or the whole world), an optional **city** and the **as-of date (C)**. Five steps follow, plus an official-records step. Sources come first: models only read the data they are given, and code decides what counts as a source. Code owns every transition, cutoff and verdict. The models only fill in their own step and answer in fixed structured formats.
 
 ```text
 Sphere + domain + area + C
@@ -34,7 +34,13 @@ Sphere + domain + area + C
 
 **1 · Generator.** It writes 20 concrete, searchable events that lead to a tender in the sphere, directly or through a chain (land acquisition → planning → permit → contractor selection → material procurement). Each hypothesis has a chain, likely buyers, products and CPV codes, a lead time, a research brief and search queries. For an area with several countries, the queries name one country each and use its language.
 
-**2 · Researcher.** This is a tool-using agent with Google search through SerpAPI and a page reader. Google results are limited to the 6 months before C. The agent has 2 searches and 3 page reads per hypothesis and 20 searches per run. In regional runs it searches country by country, setting Google's country and writing in that country's language. A hypothesis is kept when its confidence reaches 0.5 and at least one signal survives the code checks. Searches and pages are cached on disk, so a rerun costs nothing.
+**2 · Researcher.** This is a tool-using agent with Google search through SerpAPI and a page reader. **Only official sources reach it.** Code filters every result list to the sites of governments, agencies, municipalities, wellbeing counties, their decision systems (CloudNC, Dynasty, Tweb, paatokset.*, Polish BIP), infrastructure managers, official gazettes and the EU (`config/official-sources.ts`). Finnish municipalities' domains come from Statistics Finland's open classification of municipalities. News sites, blogs, social media and aggregators are dropped and counted. Google results are limited to the 6 months before C. The agent has 2 searches and 3 page reads per hypothesis and 20 searches per run. In regional runs it searches country by country, setting Google's country and writing in that country's language. A hypothesis is kept when its confidence reaches 0.5 and at least one signal survives the code checks. Searches and pages are cached on disk, so a rerun costs nothing.
+
+**2b · Official records.** Code, not an agent, collects structured public records published before C for the sphere, area and city:
+- TED prior information notices: procurements a buyer has announced;
+- for recurring purchases (not works), award notices whose contract ends within a year after C.
+
+A model only reads these records and picks the relevant ones by id, and code drops any pick that names no listed record. The picks become signals (X) and go through the same forecast, freeze and validation. A forecast made from a prior notice needs a call for competition as its Y. The **Official records only** option runs this step without any web search.
 
 **3 · Forecaster.** It names the purchasing organisation, the tender's subject, CPV codes, keywords naming the project or site, the project's place (city, region, country) and the kind of event. Code then computes the date:
 
@@ -61,11 +67,13 @@ The historical delays come from POTUZHNI's own validated cases, signal X to real
 
 The report always shows y − Y′ (error) and y − x (lead from the signal).
 
+**Deep analysis (on demand).** In a forecast's sidebar, "Deep analysis" sends that forecast's chain and the supplier's own description ("About your business") to a stronger model (`POTUZHNI_DEEP_MODEL`, default Claude Sonnet 5.5). It returns the fit (strong, possible, weak), reasons, risks, next steps with dates and open questions. It reads only what it is given and searches nothing.
+
 **5 · Locate.** Each forecast is put on the map from the names in the run: the Forecaster's site and city with its region, then the signal's place, the TED buyer city, and finally the country. OpenStreetMap Nominatim turns the names into coordinates, at most one request per second, cached on disk. The most specific name found sets the point's precision (site, city, region, country), and the map shows it.
 
 ## 3. Proof so far
 
-Six runs with C = 2026-05-01 cost $0.02–0.04 each with Haiku 5.5. Full chains are in `docs/runs/`.
+Seven runs with C = 2026-05-01 cost $0.01–0.04 each with Haiku 5.5. The official-records run cost $0.0075 and used no web search. Full chains are in `docs/runs/`.
 
 | Signal (X) | Forecast (Y′) | Actual tender (Y, TED) | Verdict |
 | --- | --- | --- | --- |
@@ -75,6 +83,8 @@ Six runs with C = 2026-05-01 cost $0.02–0.04 each with Haiku 5.5. Full chains 
 | Budget proposal funds Main Road 4 Vestonmäki–Toivakka (2025-11-20) | 2026-04-19 [02-03 … 07-03] | 571615-2026, call (2026-08-18) | Late, +121 d |
 | Allmannshofen (Bavaria) wastewater plant upgrade announced (2025-12-01) | 2026-05-01 [03-17 … 06-15] | 418425-2026, call (2026-06-18) | Late, +48 d |
 | Jämsä health centre gets loan authority (2026-02-12) | 2026-09-25 [07-12 … 12-09] | 340804-2026, call (2026-05-19) | Early, −129 d |
+| Helsinki PIN: Kontula daycare new-build (official record, 2026-04-30) | 2026-06-25 [05-26 … 07-25] | 454264-2026, call (2026-07-02) | Hit, +7 d |
+| Jyväskylä PIN: Kauramäki daycare-school (official record, 2026-03-16) | 2026-05-11 [04-11 … 06-10] | Hilma 48633, call (2026-05-10) | Hit, −1 d |
 | Kuopio school network plan (2026-02-16) | 2026-07-16 [05-02 … 09-29] | 386669-2026, Kaarenhovi kindergarten, PIN (2026-06-05) | Hit, weak: same buyer and need, not a named site |
 
 What the runs show:
@@ -146,6 +156,8 @@ hf download viran-ai/win-before-the-tender-drops --repo-type dataset --include "
 - Haiku is the placeholder model and scores conservatively. Stronger models can be set per role in `.env`.
 - The judge can still accept a "same need" match (Kuopio). Its reasons are kept in every report for review.
 - Geocoding can pick a same-named street when a project name looks like a place ("Osa Mayor" wind park).
+- The official-source rules cannot recognise every municipality outside Finland (e.g. German `<town>.de` sites), so some official pages are dropped.
+- Forecasts from prior information notices are reliable but less original than indirect signals. Use both kinds.
 
 ## 7. Submission checklist
 

@@ -19,6 +19,7 @@ const DEFAULT_INPUT: RunInput = {
   countries: ['FI'],
   regions: [],
   city: '',
+  sources: 'all',
   asOf: '2026-05-01',
 };
 

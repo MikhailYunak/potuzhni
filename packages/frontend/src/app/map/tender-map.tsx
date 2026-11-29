@@ -69,6 +69,8 @@ interface TenderMapProps {
   asOf?: string | null | ((point: ResultPoint) => string | null);
   /** Buttons for the selected forecast's sidebar. */
   sidebarActions?: (point: ResultPoint) => ReactNode;
+  /** A block in the selected forecast's sidebar, above the forecast. */
+  sidebarExtra?: (point: ResultPoint) => ReactNode;
 }
 
 /** The run's forecasts on the map, coloured by verdict. */
@@ -80,6 +82,7 @@ export function TenderMap({
   focus = null,
   asOf = null,
   sidebarActions,
+  sidebarExtra,
 }: TenderMapProps) {
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -325,6 +328,7 @@ export function TenderMap({
           point={selected}
           asOf={typeof asOf === 'function' ? asOf(selected) : asOf}
           actions={sidebarActions?.(selected)}
+          extra={sidebarExtra?.(selected)}
           onClose={() => onSelect(null)}
         />
       )}

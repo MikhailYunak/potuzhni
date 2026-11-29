@@ -25,6 +25,7 @@ function Marker({
   label,
   title,
   below = false,
+  side = 'center',
   className,
   style,
 }: {
@@ -32,6 +33,8 @@ function Marker({
   label: string;
   title: string;
   below?: boolean;
+  /** Where the label sits against the point, to keep close labels apart. */
+  side?: 'left' | 'center' | 'right';
   className?: string;
   style?: CSSProperties;
 }) {
@@ -43,7 +46,10 @@ function Marker({
     >
       <span
         className={cn(
-          'absolute -translate-x-1/2 font-mono text-[10px] leading-none text-muted-foreground',
+          'absolute whitespace-nowrap font-mono text-[10px] leading-none text-muted-foreground',
+          side === 'center' && '-translate-x-1/2',
+          side === 'left' && '-translate-x-full pr-0.5',
+          side === 'right' && 'pl-0.5',
           below ? 'top-[34px]' : 'top-0',
         )}
       >
@@ -104,6 +110,8 @@ export function ForecastTimeline({
     ? VERDICT_COLORS[validation.verdict]
     : VERDICT_COLORS.pending;
   const halfWindow = Math.round(days(forecast.from, forecast.to) / 2);
+  // (X) and (Y′) labels would overlap: push them apart.
+  const close = Math.abs(pos(forecast.date) - pos(x)) < 6;
 
   return (
     <div className="@container flex flex-col gap-2">
@@ -143,12 +151,14 @@ export function ForecastTimeline({
         )}
         <Marker
           at={pos(x)}
+          side={close ? 'left' : 'center'}
           label="(X)"
           title={`Signal (X): ${formatDate(x)}`}
           className="bg-foreground"
         />
         <Marker
           at={pos(forecast.date)}
+          side={close ? 'right' : 'center'}
           label="(Y′)"
           title={`Forecast (Y′): ${formatDate(forecast.date)}`}
           className="rotate-45 rounded-[2px] bg-accent"

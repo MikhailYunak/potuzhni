@@ -18,6 +18,8 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useBusinessProfile } from '@/lib/analysis-api';
 import { countryName } from '@/lib/countries';
 import { useProductSearch } from '@/lib/products-api';
 import { MultiSelect, type Option } from './multi-select';
@@ -143,6 +145,7 @@ export function RunForm({
   countryOptions,
 }: RunFormProps) {
   const [attempted, setAttempted] = useState(false);
+  const [profile, setProfile] = useBusinessProfile();
   const [domainQuery, setDomainQuery] = useState('');
   const productSearch = useProductSearch(domainQuery);
   // Products of the chosen sphere first; a pick is kept by its name.
@@ -256,6 +259,40 @@ export function RunForm({
               placeholder="e.g. Tampere"
               value={value.city}
               onChange={(e) => set({ city: e.target.value })}
+              disabled={busy}
+            />
+          </Field>
+
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1 accent-[var(--accent)]"
+              checked={value.sources === 'official'}
+              onChange={(e) =>
+                set({ sources: e.target.checked ? 'official' : 'all' })
+              }
+              disabled={busy}
+            />
+            <span>
+              Official records only
+              <span className="block text-xs text-muted-foreground">
+                Only TED plans and expiring contracts, read by a model. No web
+                search.
+              </span>
+            </span>
+          </label>
+
+          <Field
+            id="profile"
+            label="About your business (optional)"
+            hint="Used only for the deep analysis of a forecast, by a stronger model. Kept in this browser."
+          >
+            <Textarea
+              id="profile"
+              rows={3}
+              placeholder="What you sell, capacity, regions, contract sizes and forms you take on…"
+              value={profile}
+              onChange={(e) => setProfile(e.target.value)}
               disabled={busy}
             />
           </Field>

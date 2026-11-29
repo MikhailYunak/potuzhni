@@ -11,6 +11,8 @@ interface TenderSidebarProps {
   point: ResultPoint;
   /** Buttons in the header, e.g. Add to favorites. */
   actions?: ReactNode;
+  /** A block above the forecast, e.g. the deep analysis. */
+  extra?: ReactNode;
   /** C of the run. */
   asOf?: string | null;
   onClose: () => void;
@@ -41,6 +43,7 @@ export function TenderSidebar({
   point,
   asOf,
   actions,
+  extra,
   onClose,
 }: TenderSidebarProps) {
   const { forecast, signal, hypothesis, validation, place } = point;
@@ -81,6 +84,7 @@ export function TenderSidebar({
       </header>
 
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
+        {extra}
         <Section title="Forecast">
           <ForecastBlock
             forecast={forecast}
