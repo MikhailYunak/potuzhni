@@ -15,6 +15,7 @@ Finland unless the table says otherwise.
 | [run-mx1h04l4-ec44](run-mx1h04l4-ec44.md) | 33 Medical equipment | 20 → 3 | 4 | 0 | 0 | 0 | 4 |
 | [run-mx1hrygd-1638](run-mx1hrygd-1638.md) | 45 Construction work | 20 → 4 | 6 | 1* | 0 | 0 | 5 |
 | [run-mx1jth0p-4e3a](run-mx1jth0p-4e3a.md) | 45 Construction work, **whole world** | 20 → 5 | 10 | 0 | 0 | 0 | 5 (+3 no tender source, 2 not due) |
+| [run-mx1ooprx-3a1a](run-mx1ooprx-3a1a.md) | 45 Construction work, **Europe** | 20 → 8 | 15 | 0 | 0 | 1 | 13 (+1 due before C) |
 
 \* weak match, see the Kuopio case below.
 
@@ -38,6 +39,11 @@ three of those name a whole country's programme rather than one buyer.
 Worldwide runs are good for discovery; checking needs a tender source for
 the country. One validation was re-run on the frozen forecasts after it hit
 the judge's output limit.
+run-mx1ooprx-3a1a searched Europe country by country in local languages
+(German, Polish, Italian, Spanish, Czech, Dutch, French queries with
+Google's country setting): all 8 researched hypotheses were kept, with 15
+signals in Germany, Poland, Italy, Spain and Austria. One matched a real
+tender in Germany, 48 days after the forecast.
 
 ## Proven cases
 
@@ -48,6 +54,7 @@ the judge's output limit.
 | Padasjoki council approves a €10M school project | 2026-03-18 | 2026-09-14 [07-01 … 11-28] | [675031-2026](https://ted.europa.eu/en/notice/-/detail/675031-2026) Padasjoen kunta: Pappilanmäen koulu, contractor survey (PIN) | 2026-10-01 | Hit, +17 d |
 | Same budget proposal funds the Liminka–Oulu double track | 2025-11-20 | 2026-04-19 [02-03 … 07-03] | [383178-2026](https://ted.europa.eu/en/notice/-/detail/383178-2026) Väylävirasto: Liminka–Oulu kaksoisraide, market dialogue (PIN) | 2026-06-04 | Hit, +46 d |
 | Jämsä social and health centre gets loan authority | 2026-02-12 | 2026-09-25 [07-12 … 12-09] | [340804-2026](https://ted.europa.eu/en/notice/-/detail/340804-2026) Keski-Suomen hyvinvointialue: Jämsän sote-keskus, KVR-urakka (call) | 2026-05-19 | Early, −129 d |
+| Allmannshofen (Bavaria) wastewater plant renovation and upgrade announced (Abwasserzweckverband Donnsberggruppe) | 2025-12-01 | 2026-05-01 [03-17 … 06-15] | [418425-2026](https://ted.europa.eu/en/notice/-/detail/418425-2026) AZV Donnsberggruppe: Ertüchtigung / Erweiterung Kläranlage, Elektrotechnik (call) | 2026-06-18 | Late, +48 d |
 | Kuopio council approves its school and kindergarten network plan | 2026-02-16 | 2026-07-16 [05-02 … 09-29] | [386669-2026](https://ted.europa.eu/en/notice/-/detail/386669-2026) Kuopion kaupunki: Kaarenhovin päiväkoti, KVR-urakka (PIN) | 2026-06-05 | Hit*, −41 d |
 
 \* Weak: the judge accepted a new kindergarten by the same buyer, but the plan
