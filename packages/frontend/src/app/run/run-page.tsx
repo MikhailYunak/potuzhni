@@ -4,7 +4,7 @@ import {
   onlyCountries,
   type RunReport,
 } from '@org/contracts';
-import { ArrowLeft, Loader2, Search } from 'lucide-react';
+import { ArrowLeft, Loader2, Search, Star } from 'lucide-react';
 import {
   type ReactNode,
   useCallback,
@@ -13,10 +13,17 @@ import {
   useState,
 } from 'react';
 import { Link, useParams } from 'react-router';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { countryName } from '@/lib/countries';
+import {
+  addFavorite,
+  favoriteId,
+  fetchFavorites,
+  removeFavorite,
+} from '@/lib/favorites-api';
 import { resultPoints } from '@/lib/runs/result-points';
 import { fetchRunReport } from '@/lib/runs/runs-api';
 import { type MapFocus, TenderMap } from '../map/tender-map';
@@ -45,6 +52,35 @@ export function RunPage() {
   const [report, setReport] = useState<RunReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Ids of this run's forecasts that are saved as favorites.
+  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    fetchFavorites()
+      .then((list) => setSaved(new Set(list.map((f) => f.id))))
+      .catch(() => {});
+  }, []);
+  const toggleSaved = useCallback(
+    async (forecastId: string) => {
+      const favId = favoriteId(id, forecastId);
+      const wasSaved = saved.has(favId);
+      try {
+        if (wasSaved) await removeFavorite(favId);
+        else await addFavorite(id, forecastId);
+        setSaved((prev) => {
+          const next = new Set(prev);
+          if (wasSaved) next.delete(favId);
+          else next.add(favId);
+          return next;
+        });
+        toast.success(
+          wasSaved ? 'Removed from favorites' : 'Added to favorites',
+        );
+      } catch (err) {
+        toast.error((err as Error).message);
+      }
+    },
+    [id, saved],
+  );
   // What the map shows as a group; `at` makes a repeated click move it again.
   const [focus, setFocus] = useState<MapFocus | null>(null);
   // One forecast: select it (opens its sidebar). Several: frame them all.
@@ -183,6 +219,19 @@ export function RunPage() {
           onSelect={showForecast}
           focus={focus}
           asOf={input.asOf}
+          sidebarActions={(point) => {
+            const isSaved = saved.has(favoriteId(id, point.id));
+            return (
+              <Button
+                size="sm"
+                variant={isSaved ? 'secondary' : 'default'}
+                onClick={() => toggleSaved(point.id)}
+              >
+                <Star className={isSaved ? 'fill-current' : undefined} />
+                {isSaved ? 'Saved to favorites' : 'Add to favorites'}
+              </Button>
+            );
+          }}
           actions={
             <Button asChild size="sm" className="shadow-lg">
               <Link to="/" state={{ input }}>

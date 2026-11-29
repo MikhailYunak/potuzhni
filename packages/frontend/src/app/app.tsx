@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router/dom';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { FavoritesPage } from './favorites/favorites-page';
 import { RunPage } from './run/run-page';
 import { SearchPage } from './search/search-page';
 
@@ -37,6 +38,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <SearchPage /> },
       { path: 'runs/:id', element: <RunPage /> },
+      { path: 'favorites', element: <FavoritesPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

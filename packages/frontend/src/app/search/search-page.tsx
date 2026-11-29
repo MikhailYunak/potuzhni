@@ -1,7 +1,9 @@
 import { type RunInput, RunInputSchema } from '@org/contracts';
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Star } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { countryName, FALLBACK_COUNTRIES } from '@/lib/countries';
 import { useRun } from '@/lib/runs/use-run';
 import { RunResults } from '../run/run-results';
@@ -68,9 +70,17 @@ export function SearchPage() {
       />
       <main className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 lg:py-14">
         <header className="flex flex-col gap-2">
-          <span className="font-mono text-xs uppercase tracking-widest text-accent">
-            POTUZHNI
-          </span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-mono text-xs uppercase tracking-widest text-accent">
+              POTUZHNI
+            </span>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/favorites">
+                <Star />
+                Favorites
+              </Link>
+            </Button>
+          </div>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             See the tender before it drops
           </h1>

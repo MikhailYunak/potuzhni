@@ -332,3 +332,34 @@ export type RunDataParts = {
   validation: Validation;
   place: MapPlace;
 };
+
+/**
+ * A saved forecast: the whole chain copied from its run when it was saved,
+ * so it can be shown without the run file.
+ */
+export const FavoriteSchema = z.object({
+  /** `<runId>:<forecastId>` */
+  id: z.string(),
+  runId: z.string(),
+  savedAt: timestamp,
+  input: RunInputSchema,
+  hypothesis: HypothesisSchema.nullable(),
+  signal: SignalSchema.nullable(),
+  forecast: ForecastSchema,
+  validation: ValidationSchema.nullable(),
+  place: MapPlaceSchema.nullable(),
+});
+export type Favorite = z.infer<typeof FavoriteSchema>;
+
+/** Body of `POST /api/favorites`. */
+export const AddFavoriteSchema = z.object({
+  runId: z.string().min(1),
+  forecastId: z.string().min(1),
+});
+export type AddFavorite = z.infer<typeof AddFavoriteSchema>;
+
+/** `GET /api/favorites`, newest first. */
+export const FavoritesResponseSchema = z.object({
+  favorites: z.array(FavoriteSchema),
+});
+export type FavoritesResponse = z.infer<typeof FavoritesResponseSchema>;

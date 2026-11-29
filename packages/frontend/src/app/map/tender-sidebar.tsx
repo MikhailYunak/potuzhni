@@ -9,6 +9,8 @@ import { cpvLabel, PRECISION_LABELS } from './format';
 
 interface TenderSidebarProps {
   point: ResultPoint;
+  /** Buttons in the header, e.g. Add to favorites. */
+  actions?: ReactNode;
   /** C of the run. */
   asOf?: string | null;
   onClose: () => void;
@@ -35,7 +37,12 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
 }
 
 /** The whole chain of one forecast: hypothesis → signal X → Y′ → real Y. */
-export function TenderSidebar({ point, asOf, onClose }: TenderSidebarProps) {
+export function TenderSidebar({
+  point,
+  asOf,
+  actions,
+  onClose,
+}: TenderSidebarProps) {
   const { forecast, signal, hypothesis, validation, place } = point;
 
   return (
@@ -59,6 +66,9 @@ export function TenderSidebar({ point, asOf, onClose }: TenderSidebarProps) {
             {forecast.tender}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">{forecast.buyer}</p>
+          {actions && (
+            <div className="mt-3 flex flex-wrap gap-2">{actions}</div>
+          )}
         </div>
         <Button
           variant="ghost"
