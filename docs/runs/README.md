@@ -4,20 +4,25 @@ Full reports, one per run, written by `pnpm nx run backend:export -- <runId>`.
 Each shows the whole chain: hypothesis → dated signal X (quote + link) →
 frozen forecast Y′ (formula) → real tender Y after C.
 
-Both runs: sphere CPV 45 (construction work), Finland, as-of date C =
-2026-05-01, Haiku 5.5 for every agent, 20 hypotheses of which 8 researched,
-16 web searches, about $0.03 per run.
+Every run: Finland, as-of date C = 2026-05-01, Haiku 5.5 for every agent, 20
+hypotheses of which 8 researched, 16 web searches, $0.02–0.03 per run.
 
-| Run | Hypotheses → kept | Forecasts | Hit | Early | Late | No match |
-|---|---|---|---|---|---|---|
-| [run-mx1gefws-9066](run-mx1gefws-9066.md) | 19 → 4 | 7 | 1 | 0 | 1 | 5 |
-| [run-mx1gpgry-487c](run-mx1gpgry-487c.md) | 20 → 6 | 11 | 2 | 1 | 0 | 8 |
+| Run | Sphere | Hypotheses → kept | Forecasts | Hit | Early | Late | No match |
+|---|---|---|---|---|---|---|---|
+| [run-mx1gefws-9066](run-mx1gefws-9066.md) | 45 Construction work | 19 → 4 | 7 | 1 | 0 | 1 | 5 |
+| [run-mx1gpgry-487c](run-mx1gpgry-487c.md) | 45 Construction work | 20 → 6 | 11 | 2 | 1 | 0 | 8 |
+| [run-mx1h04l4-ec44](run-mx1h04l4-ec44.md) | 33 Medical equipment | 20 → 3 | 4 | 0 | 0 | 0 | 4 |
 
 run-mx1gefws-9066 used a 12-month signal window. Its validation was re-run
 with the fixed Validator (`replay --frozen --save`): the first pass failed on
 one unparsable model answer, and the Validator now takes a project's earliest
 notice. The forecasts and their freeze times did not change.
 run-mx1gpgry-487c used the 6-month window and the current code throughout.
+run-mx1h04l4-ec44 (medical equipment) found no match: medical purchases follow
+signals less directly (a planned surgical robot was scheduled for 2028 in the
+signal itself; vaccine programme changes go through national procurement), so
+construction-type spheres, where a decision leads to a works tender, suit the
+method best.
 
 ## Proven cases
 
@@ -34,9 +39,13 @@ Notes:
 - Y is the first public notice of the project after C. A prior information
   notice (PIN: market info, market dialogue, contractor survey) counts and is
   labelled.
-- Delays come from the expert milestone table (`config/milestones.ts`), not
-  from historical cases, so every forecast is marked `expert` and its
-  confidence is lowered. The two misses in timing (+121 d, −129 d) show the
-  table is coarse.
+- These runs took their delays from the expert milestone table
+  (`config/milestones.ts`): no validated case had a Y before their C, so every
+  forecast is marked `expert` and its confidence is lowered. The two misses in
+  timing (+121 d, −129 d) show the table is coarse.
+- Since commit 7f2cfdc the Forecaster learns from these cases: a run with a
+  later C uses the validated cases whose Y came before it (at least 3 of the
+  same event kind). For C = 2026-09-01, funding decisions get a historical
+  median of 185 days from 4 cases instead of the expert 150.
 - A judge model (Haiku) decides whether a notice is the same project; its
   reason is in each report.
