@@ -10,6 +10,7 @@ import { isStepCount, Output, ToolLoopAgent, tool } from 'ai';
 import { z } from 'zod';
 import { costOf, getModel } from '../ai/model.js';
 import { config } from '../config/config.js';
+import { isOfficialUrl } from '../search/official.js';
 import { readPage } from '../search/read-page.js';
 import { searchWeb, type WebResult } from '../search/web-search.js';
 import { sphereName } from './sphere.js';
@@ -81,6 +82,8 @@ export async function researchHypothesis(
   const seen = new Map<string, WebResult>();
   let searches = 0;
   let pages = 0;
+  /** Search results dropped because they are not official sources. */
+  let unofficial = 0;
 
   const tools = {
     webSearch: tool({
@@ -119,8 +122,21 @@ export async function researchHypothesis(
             country: gl,
           });
           if (!hit) budget.left -= 1;
-          for (const r of results) seen.set(normalizeUrl(r.url), r);
-          return { results };
+          // Only official sources reach the agent; the rest is dropped here.
+          const checks = await Promise.all(
+            results.map((r) => isOfficialUrl(r.url)),
+          );
+          const official = results.filter((_, i) => checks[i]);
+          unofficial += results.length - official.length;
+          for (const r of official) seen.set(normalizeUrl(r.url), r);
+          return {
+            results: official,
+            ...(official.length < results.length
+              ? {
+                  note: `${results.length - official.length} results from non-official sites were removed.`,
+                }
+              : {}),
+          };
         } catch (error) {
           return { error: errorText(error) };
         }
@@ -163,6 +179,7 @@ Rules:
 - A good X names an organisation, a place and a date, and fits the chain of the hypothesis. Exclude projects whose construction or procurement has already started.
 - Use at most ${config.limits.queriesPerHypothesis} searches and ${config.limits.pagesPerHypothesis} page reads. Read a page when the snippet lacks the date or the facts.
 - The date of a signal is the publication date of its source (from the page or Google's date). Leave it empty if you cannot see it.
+- Only official sources are returned: the sites of governments, agencies, municipalities, wellbeing counties and their decision systems, and the EU. Write queries that find their documents: council and board decisions, meeting minutes, budgets and investment plans, zoning plans, permits, grant decisions.
 - Copy the quote word for word. Never invent URLs, names or dates.${
       onlyCountries(input) && input.countries.length === 1
         ? ''
@@ -223,7 +240,9 @@ Then answer with the structured result.`,
       hypothesisId: hypothesis.id,
       confidence,
       kept: signals.length > 0 && confidence >= config.policy.keepThreshold,
-      reason: found.reason,
+      reason: unofficial
+        ? `${found.reason} (${unofficial} non-official search results removed.)`
+        : found.reason,
       signals,
       searches,
       dropped,

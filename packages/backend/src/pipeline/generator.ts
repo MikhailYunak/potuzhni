@@ -68,7 +68,7 @@ Good hypotheses:
 - are diverse: cover different mechanisms, not variations of one;
 - include non-obvious, indirect chains, not only "a buyer announces a tender";
 - give a chain where each link is a real-world step (e.g. land acquisition → feasibility → architectural planning → construction permit → contractor selection → material procurement);
-- give queries a researcher can type into Google to find recent instances.
+- give queries a researcher can type into Google to find recent instances in official documents: council and board decisions, meeting minutes, budgets, investment plans, zoning plans, permits, grant decisions (only public bodies' sites are searched).
 
 Do not include events that are already tenders or procurement notices.`;
 }
