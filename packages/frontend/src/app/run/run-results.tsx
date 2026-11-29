@@ -125,7 +125,10 @@ function ForecastBlock({
       </p>
       <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">
         {forecast.signalDate} + {forecast.baseDelayDays} d (
-        {forecast.delaySource})
+        {forecast.delaySource === 'historical'
+          ? `historical median, n=${forecast.sample}`
+          : 'expert median'}
+        )
         {forecast.adjustments.map((a) => (
           <span key={a.factor}>
             {' '}

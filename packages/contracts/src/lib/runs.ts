@@ -122,6 +122,8 @@ export const ForecastSchema = z.object({
   cpv: z.array(z.string()),
   /** Words naming the project or site, frozen with Y′ to look for Y by. */
   keywords: z.array(z.string()).default([]),
+  /** The kind of event X (milestone), which picks the delay. */
+  kind: z.string().default('other'),
   /** x, copied from the signal. */
   signalDate: isoDate,
   /** Median delay from X to Y for this kind of event. */

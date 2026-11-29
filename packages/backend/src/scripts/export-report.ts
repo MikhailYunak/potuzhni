@@ -36,7 +36,11 @@ function formula(f: Forecast): string {
       (a) => ` ${a.days >= 0 ? '+' : '−'} ${Math.abs(a.days)} d (${a.factor})`,
     )
     .join('');
-  return `${f.signalDate} + ${f.baseDelayDays} d (${f.delaySource} median)${adjustments} = **${f.date}**`;
+  const basis =
+    f.delaySource === 'historical'
+      ? `historical median, n=${f.sample}`
+      : 'expert median';
+  return `${f.signalDate} + ${f.baseDelayDays} d (${basis})${adjustments} = **${f.date}**`;
 }
 
 function chainBlock(

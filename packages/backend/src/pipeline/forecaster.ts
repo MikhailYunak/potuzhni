@@ -14,6 +14,7 @@ import {
   MILESTONE_KINDS,
   MILESTONES,
 } from '../config/milestones.js';
+import { historicalDelay } from './history.js';
 import { sphereName } from './sphere.js';
 import { addDays, clamp, now } from './util.js';
 
@@ -94,7 +95,13 @@ Add adjustments only for project conditions the signal confirms (financing secur
 
   const plan = result.output;
   const milestone = MILESTONES[plan.kind];
-  const base = milestone.medianDays;
+  // Past cases before C when there are enough, else the expert table.
+  const history = await historicalDelay(plan.kind, input);
+  const base = history?.medianDays ?? milestone.medianDays;
+  const spread = history?.spreadDays ?? milestone.spreadDays;
+  const basis = history
+    ? `historical median of ${history.source}`
+    : 'expert median, too few past cases';
   const cap = Math.round(base * MAX_ADJUSTMENT_SHARE);
   const adjustments = plan.adjustments.slice(0, 4).map((a) => ({
     factor: a.factor,
@@ -121,23 +128,24 @@ Add adjustments only for project conditions the signal confirms (financing secur
       .map((k) => k.trim())
       .filter(Boolean)
       .slice(0, 3),
+    kind: plan.kind,
     signalDate: signal.date,
     baseDelayDays: base,
-    delaySource: 'expert',
-    sample: 0,
+    delaySource: history ? 'historical' : 'expert',
+    sample: history?.sample ?? 0,
     adjustments,
     date,
-    from: addDays(date, -milestone.spreadDays),
-    to: addDays(date, milestone.spreadDays),
-    // The expert table is a fallback, so the confidence is lowered.
+    from: addDays(date, -spread),
+    to: addDays(date, spread),
+    // The expert table is a fallback, so its confidence is lowered.
     confidence:
       Math.round(
         clamp(plan.confidence, 0, 1) *
           research.confidence *
-          EXPERT_CONFIDENCE_FACTOR *
+          (history ? 1 : EXPERT_CONFIDENCE_FACTOR) *
           100,
       ) / 100,
-    why: `${milestone.label}: ${signal.date} + ${base} days (expert median)${adjustments.map((a) => ` ${a.days >= 0 ? '+' : '−'} ${Math.abs(a.days)} (${a.factor})`).join('')} = ${date}. ${plan.why}`,
+    why: `${milestone.label}: ${signal.date} + ${base} days (${basis})${adjustments.map((a) => ` ${a.days >= 0 ? '+' : '−'} ${Math.abs(a.days)} (${a.factor})`).join('')} = ${date}. ${plan.why}`,
     ts: now(),
   };
   return { forecast, costUsd: costOf(result) };

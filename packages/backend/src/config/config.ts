@@ -41,6 +41,7 @@ const EnvSchema = z.object({
   POTUZHNI_MIN_LEAD_MONTHS: int(2),
   POTUZHNI_MAX_LEAD_MONTHS: int(12),
   POTUZHNI_SIGNAL_WINDOW_MONTHS: int(6),
+  POTUZHNI_MIN_SAMPLE: int(3),
   POTUZHNI_CONCURRENCY: int(4),
 
   POTUZHNI_DATA_DIR: text('data/potuzhni'),
@@ -79,6 +80,8 @@ export const config = {
     maxLeadMonths: env.POTUZHNI_MAX_LEAD_MONTHS,
     /** Signals X must be published in the months before C. */
     signalWindowMonths: env.POTUZHNI_SIGNAL_WINDOW_MONTHS,
+    /** Past cases needed before a historical delay replaces the expert one. */
+    minSample: env.POTUZHNI_MIN_SAMPLE,
   },
   paths: {
     dataDir,
