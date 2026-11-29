@@ -23,6 +23,7 @@ import type { RunRecords } from '@/lib/runs/use-run';
 import { VERDICT_LABELS } from '@/lib/runs/steps';
 import { cn } from '@/lib/utils';
 import { safeHttpUrl } from '../map/format';
+import { ForecastTimeline } from './forecast-timeline';
 
 const VERDICT_TONE: Record<Verdict, string> = {
   hit: 'bg-emerald-400/15 text-emerald-300',
@@ -81,18 +82,12 @@ function ValidationLine({
   return (
     <div className="flex flex-col gap-1 border-t border-border/60 pt-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Eyebrow>Real tender Y</Eyebrow>
+        <Eyebrow>Actual tender (Y)</Eyebrow>
         <Badge className={VERDICT_TONE[validation.verdict]}>
           {VERDICT_LABELS[validation.verdict]}
         </Badge>
         {notice?.kind === 'prior_info' && (
           <Badge variant="outline">Prior information notice</Badge>
-        )}
-        {validation.errorDays !== null && (
-          <span className="font-mono text-xs text-muted-foreground">
-            y − Y′ = {validation.errorDays > 0 ? '+' : ''}
-            {validation.errorDays} days
-          </span>
         )}
       </div>
       {notice && (
@@ -117,6 +112,8 @@ interface LocateState {
   focusedIds: ReadonlySet<string>;
   onLocate: ((forecastId: string) => void) | null;
   onFocus: ((forecastIds: string[]) => void) | null;
+  /** C of the run. */
+  asOf: string | null;
 }
 
 const LocateContext = createContext<LocateState>({
@@ -125,6 +122,7 @@ const LocateContext = createContext<LocateState>({
   focusedIds: new Set(),
   onLocate: null,
   onFocus: null,
+  asOf: null,
 });
 
 /** Clicks on links, buttons and form controls keep their own meaning. */
@@ -134,11 +132,19 @@ const isControl = (target: EventTarget) =>
 export function ForecastBlock({
   forecast,
   validation,
+  asOf,
 }: {
   forecast: Forecast;
   validation: Validation | undefined;
+  /** C, when the block is shown outside the result list (map sidebar). */
+  asOf?: string | null;
 }) {
-  const { located, selectedId, onLocate } = useContext(LocateContext);
+  const {
+    located,
+    selectedId,
+    onLocate,
+    asOf: contextAsOf,
+  } = useContext(LocateContext);
   const selected = selectedId === forecast.id;
   const locatable = Boolean(onLocate) && located.has(forecast.id);
   const ref = useRef<HTMLDivElement>(null);
@@ -167,7 +173,9 @@ export function ForecastBlock({
       )}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Eyebrow>Forecast Y′ · frozen {forecast.ts.slice(11, 16)} UTC</Eyebrow>
+        <Eyebrow>
+          Forecast (Y′) · frozen {forecast.ts.slice(11, 16)} UTC
+        </Eyebrow>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-muted-foreground">
             confidence {pct(forecast.confidence)}
@@ -189,35 +197,39 @@ export function ForecastBlock({
         <strong className="font-semibold">{forecast.buyer}</strong>:{' '}
         {forecast.tender}
       </p>
-      <p className="font-mono text-sm">
-        Y′ = <strong className="text-accent">{forecast.date}</strong>{' '}
-        <span className="text-xs text-muted-foreground">
-          [{forecast.from} … {forecast.to}]
-        </span>
-      </p>
-      <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">
-        {forecast.signalDate} + {forecast.baseDelayDays} d (
-        {forecast.delaySource === 'stated'
-          ? 'date stated in the source'
-          : forecast.delaySource === 'historical'
-            ? `historical median, n=${forecast.sample}`
-            : 'expert median'}
-        )
-        {forecast.adjustments.map((a) => (
-          <span key={a.factor}>
-            {' '}
-            {a.days >= 0 ? '+' : '−'} {Math.abs(a.days)} d ({a.factor})
-          </span>
-        ))}{' '}
-        = {forecast.date}
-      </p>
-      {(forecast.cpv.length > 0 || forecast.keywords.length > 0) && (
-        <p className="font-mono text-[11px] text-muted-foreground">
-          {forecast.cpv.length > 0 && `CPV ${forecast.cpv.join(', ')}`}
-          {forecast.keywords.length > 0 &&
-            ` · Y searched by “${forecast.keywords.join('”, “')}”`}
+      <ForecastTimeline
+        forecast={forecast}
+        validation={validation}
+        asOf={asOf ?? contextAsOf}
+      />
+      <details className="group text-[11px] text-muted-foreground">
+        <summary className="cursor-pointer select-none hover:text-foreground">
+          How the forecast (Y′) was computed
+        </summary>
+        <p className="mt-1 font-mono leading-relaxed">
+          {forecast.signalDate} + {forecast.baseDelayDays} d (
+          {forecast.delaySource === 'stated'
+            ? 'date stated in the source'
+            : forecast.delaySource === 'historical'
+              ? `historical median, n=${forecast.sample}`
+              : 'expert median'}
+          )
+          {forecast.adjustments.map((a) => (
+            <span key={a.factor}>
+              {' '}
+              {a.days >= 0 ? '+' : '−'} {Math.abs(a.days)} d ({a.factor})
+            </span>
+          ))}{' '}
+          = {forecast.date}, window {forecast.from} … {forecast.to}
         </p>
-      )}
+        {(forecast.cpv.length > 0 || forecast.keywords.length > 0) && (
+          <p className="mt-1 font-mono">
+            {forecast.cpv.length > 0 && `CPV ${forecast.cpv.join(', ')}`}
+            {forecast.keywords.length > 0 &&
+              ` · Y searched by “${forecast.keywords.join('”, “')}”`}
+          </p>
+        )}
+      </details>
       <ValidationLine validation={validation} />
     </div>
   );
@@ -228,7 +240,7 @@ export function SignalQuote({ signal }: { signal: Signal }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-baseline gap-2">
-        <Eyebrow>Signal X</Eyebrow>
+        <Eyebrow>Signal (X)</Eyebrow>
         <span className="font-mono text-xs text-foreground">
           x = {signal.date}
         </span>
@@ -407,6 +419,8 @@ interface RunResultsProps extends RunRecords {
   focusedIds?: readonly string[];
   /** Shows a hypothesis's forecasts on the map. */
   onFocus?: (forecastIds: string[]) => void;
+  /** C of the run, drawn on each forecast's time line. */
+  asOf?: string | null;
 }
 
 /** The chain hypothesis → signal X → forecast Y′ → real tender Y, per hypothesis. */
@@ -421,6 +435,7 @@ export function RunResults({
   onLocate,
   focusedIds,
   onFocus,
+  asOf = null,
 }: RunResultsProps) {
   const locate = useMemo<LocateState>(
     () => ({
@@ -429,8 +444,9 @@ export function RunResults({
       focusedIds: new Set(focusedIds ?? []),
       onLocate: onLocate ?? null,
       onFocus: onFocus ?? null,
+      asOf,
     }),
-    [places, selectedId, focusedIds, onLocate, onFocus],
+    [places, selectedId, focusedIds, onLocate, onFocus, asOf],
   );
   const [filter, setFilter] = useState<'kept' | 'all'>('all');
   const researchBy = new Map(research.map((r) => [r.hypothesisId, r]));
@@ -467,11 +483,14 @@ export function RunResults({
             value={`${research.filter((r) => r.kept).length}/${research.length}`}
           />
           <Stat
-            label="Signals X"
+            label="Signals (X)"
             value={research.reduce((n, r) => n + r.signals.length, 0)}
           />
-          <Stat label="Forecasts Y′" value={forecasts.length} />
-          <Stat label="Matched Y" value={`${matchedCount} (${hits} hit)`} />
+          <Stat label="Forecasts (Y′)" value={forecasts.length} />
+          <Stat
+            label="Actual tenders (Y)"
+            value={`${matchedCount} (${hits} hit)`}
+          />
         </div>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold">

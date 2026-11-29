@@ -48,9 +48,9 @@ export function TenderTooltip({
         ) : (
           <span>Not validated yet</span>
         )}
-        <span>Y′ {formatDate(forecast.date)}</span>
+        <span>Forecast (Y′) {formatDate(forecast.date)}</span>
         {validation?.notice && (
-          <span>Y {formatDate(validation.notice.date)}</span>
+          <span>Tender (Y) {formatDate(validation.notice.date)}</span>
         )}
       </div>
       {sector && <p className="mt-1 text-muted-foreground">{sector}</p>}

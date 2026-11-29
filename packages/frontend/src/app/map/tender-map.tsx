@@ -65,6 +65,8 @@ interface TenderMapProps {
   actions?: ReactNode;
   /** A group of forecasts to frame and ring (e.g. a clicked hypothesis). */
   focus?: MapFocus | null;
+  /** C of the run, for the forecast time line in the sidebar. */
+  asOf?: string | null;
 }
 
 /** The run's forecasts on the map, coloured by verdict. */
@@ -74,6 +76,7 @@ export function TenderMap({
   onSelect,
   actions,
   focus = null,
+  asOf = null,
 }: TenderMapProps) {
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -315,7 +318,11 @@ export function TenderMap({
       )}
 
       {selected && (
-        <TenderSidebar point={selected} onClose={() => onSelect(null)} />
+        <TenderSidebar
+          point={selected}
+          asOf={asOf}
+          onClose={() => onSelect(null)}
+        />
       )}
     </div>
   );

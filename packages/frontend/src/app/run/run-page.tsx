@@ -139,7 +139,7 @@ export function RunPage() {
                 ? input.countries.map(countryName).join(', ')
                 : 'Whole world'}
             </Fact>
-            <Fact label="As-of date C">
+            <Fact label="As-of date (C)">
               <span className="font-mono">{input.asOf}</span>
             </Fact>
             <Fact label="Cost">
@@ -165,6 +165,7 @@ export function RunPage() {
           onLocate={showForecast}
           focusedIds={focus?.ids}
           onFocus={showForecasts}
+          asOf={input.asOf}
         />
       </main>
       <section
@@ -176,6 +177,7 @@ export function RunPage() {
           selectedId={selectedId}
           onSelect={showForecast}
           focus={focus}
+          asOf={input.asOf}
           actions={
             <Button asChild size="sm" className="shadow-lg">
               <Link to="/" state={{ input }}>

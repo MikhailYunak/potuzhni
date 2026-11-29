@@ -217,7 +217,7 @@ export function RunForm({
           <Field
             id="as-of"
             label="As-of date (C)"
-            hint="Signals must be published before C; tenders Y are checked after it."
+            hint="Signals (X) must be published before this date; actual tenders (Y) are checked after it."
             error={errors.asOf}
           >
             <Input

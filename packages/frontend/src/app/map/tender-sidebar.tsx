@@ -9,6 +9,8 @@ import { cpvLabel, PRECISION_LABELS } from './format';
 
 interface TenderSidebarProps {
   point: ResultPoint;
+  /** C of the run. */
+  asOf?: string | null;
   onClose: () => void;
 }
 
@@ -33,7 +35,7 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
 }
 
 /** The whole chain of one forecast: hypothesis → signal X → Y′ → real Y. */
-export function TenderSidebar({ point, onClose }: TenderSidebarProps) {
+export function TenderSidebar({ point, asOf, onClose }: TenderSidebarProps) {
   const { forecast, signal, hypothesis, validation, place } = point;
 
   return (
@@ -70,7 +72,11 @@ export function TenderSidebar({ point, onClose }: TenderSidebarProps) {
 
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
         <Section title="Forecast">
-          <ForecastBlock forecast={forecast} validation={validation} />
+          <ForecastBlock
+            forecast={forecast}
+            validation={validation}
+            asOf={asOf}
+          />
         </Section>
 
         <Section title="Key facts">

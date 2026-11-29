@@ -61,7 +61,7 @@ function chainBlock(
   const lines = [
     `- **Hypothesis ${h.id}:** ${h.event}`,
     `  - Chain: ${h.chain.join(' → ')}`,
-    `- **Signal X** (x = ${s.date}): [${md(s.title)}](${s.url}) · ${s.company}, ${s.place}`,
+    `- **Signal (X)** (x = ${s.date}): [${md(s.title)}](${s.url}) · ${s.company}, ${s.place}`,
     `  > ${md(s.quote)}`,
   ];
   if (r) {
@@ -71,9 +71,9 @@ function chainBlock(
   }
   if (f) {
     lines.push(
-      `- **Forecast Y′** (frozen ${f.ts.replace('T', ' ').slice(0, 19)} UTC): ${f.buyer} will tender “${md(f.tender)}”`,
+      `- **Forecast (Y′)** (frozen ${f.ts.replace('T', ' ').slice(0, 19)} UTC): ${f.buyer} will tender “${md(f.tender)}”`,
       `  - Y′ = ${formula(f)}, interval ${f.from} … ${f.to}, confidence ${pct(f.confidence)}`,
-      `  - CPV ${f.cpv.join(', ') || '—'}${f.keywords.length ? ` · Y searched by “${f.keywords.join('”, “')}”` : ''}`,
+      `  - CPV ${f.cpv.join(', ') || '—'}${f.keywords.length ? ` · (Y) searched by “${f.keywords.join('”, “')}”` : ''}`,
     );
     const place = places.get(f.id);
     if (place) {
@@ -85,11 +85,11 @@ function chainBlock(
   if (v) {
     const n = v.notice;
     lines.push(
-      `- **Real tender Y:** ${VERDICT[v.verdict]}${n ? `: ${n.url ? `[${n.id}](${n.url})` : n.id} (${n.kind === 'prior_info' ? 'prior information notice' : 'call for competition'}), ${n.date}, ${md(n.buyer)}: “${md(n.title)}”` : ''}`,
+      `- **Actual tender (Y):** ${VERDICT[v.verdict]}${n ? `: ${n.url ? `[${n.id}](${n.url})` : n.id} (${n.kind === 'prior_info' ? 'prior information notice' : 'call for competition'}), ${n.date}, ${md(n.buyer)}: “${md(n.title)}”` : ''}`,
     );
     if (v.errorDays !== null) {
       lines.push(
-        `  - Error y − Y′ = ${v.errorDays > 0 ? '+' : ''}${v.errorDays} days · lead from X: ${n ? daysBetween(s.date, n.date) : '—'} days`,
+        `  - Error (Y) − (Y′) = ${v.errorDays > 0 ? '+' : ''}${v.errorDays} days · lead from (X): ${n ? daysBetween(s.date, n.date) : '—'} days`,
       );
     }
     lines.push(`  - Judge: ${md(v.reason)}`);
@@ -119,13 +119,13 @@ function render(report: RunReport): string {
   const out: string[] = [
     `# POTUZHNI run ${report.runId}`,
     '',
-    `| Sphere | Domain | Countries | As-of date C | Started | Cost |`,
+    `| Sphere | Domain | Countries | As-of date (C) | Started | Cost |`,
     `|---|---|---|---|---|---|`,
     `| CPV ${input.cpvPrefix} · ${cpvDivisionName(input.cpvPrefix) ?? ''} | ${input.domain || '—'} | ${describeCountries(input.countries, countryName)} | ${input.asOf} | ${report.startedAt.replace('T', ' ').slice(0, 16)} UTC | $${report.costUsd.toFixed(4)} |`,
     '',
-    `**Pipeline:** ${report.hypotheses.length} hypotheses → ${report.research.length} researched → ${report.research.filter((r) => r.kept).length} kept → ${keptSignals} signals X → ${report.forecasts.length} forecasts Y′ (frozen) → ${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} due before C · ${count('not_due')} not due yet · ${count('no_coverage')} without a tender source.`,
+    `**Pipeline:** ${report.hypotheses.length} hypotheses → ${report.research.length} researched → ${report.research.filter((r) => r.kept).length} kept → ${keptSignals} signals (X) → ${report.forecasts.length} forecasts (Y′, frozen) → ${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} due before C · ${count('not_due')} not due yet · ${count('no_coverage')} without a tender source.`,
     '',
-    'Rules: signals X are published before C (checked by code against the source); forecasts are saved before any tender after C is read; Y is the first public notice of the matching project (TED or the dataset) after C.',
+    'Rules: signals (X) are published before the as-of date (C) (checked by code against the source); forecasts are saved before any tender after (C) is read; the actual tender (Y) is the first public notice of the matching project (TED or the dataset) after (C).',
     '',
   ];
 

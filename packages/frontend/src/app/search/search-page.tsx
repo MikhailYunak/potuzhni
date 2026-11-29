@@ -74,9 +74,9 @@ export function SearchPage() {
             See the tender before it drops
           </h1>
           <p className="max-w-2xl text-muted-foreground">
-            Generate hypotheses, find dated public signals X before C, freeze a
-            forecast Y′, then check it against the tender Y that was actually
-            published.
+            Generate hypotheses, find dated public signals (X) before the as-of
+            date (C), freeze a forecast (Y′), then check it against the actual
+            tender (Y) that was published.
           </p>
         </header>
 
@@ -106,6 +106,7 @@ export function SearchPage() {
               validations={state.validations}
               places={state.places}
               researching={researching}
+              asOf={input.asOf}
             />
           </div>
         </div>
