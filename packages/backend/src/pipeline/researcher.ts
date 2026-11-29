@@ -87,8 +87,13 @@ export async function researchHypothesis(
       description: `Google search limited to pages dated ${windowFrom} … before ${C}. Returns title, url, snippet and Google's date.`,
       inputSchema: z.object({
         query: z.string().describe('3–8 words, local language or English.'),
+        country: z
+          .string()
+          .describe(
+            'ISO 3166 two-letter code of the country to search in, e.g. "DE": Google then returns that country\'s results. Empty for no country.',
+          ),
       }),
-      execute: async ({ query }) => {
+      execute: async ({ query, country }) => {
         if (searches >= config.limits.queriesPerHypothesis) {
           return { error: 'Search limit reached. Answer with what you have.' };
         }
@@ -96,16 +101,22 @@ export async function researchHypothesis(
           return { error: 'The run has no searches left. Answer now.' };
         }
         searches += 1;
-        progress(`${hypothesis.id}: searching "${query}"`);
+        // One-country runs always search that country; other runs search
+        // the country the agent names.
+        const gl =
+          onlyCountries(input) && input.countries.length === 1
+            ? input.countries[0]
+            : /^[A-Za-z]{2}$/.test(country.trim())
+              ? country.trim().toUpperCase()
+              : undefined;
+        progress(
+          `${hypothesis.id}: searching "${query}"${gl ? ` in ${gl}` : ''}`,
+        );
         try {
           const { results, hit } = await searchWeb(query, {
             from: windowFrom,
             before: C,
-            // Local results only when the run is one country.
-            country:
-              onlyCountries(input) && input.countries.length === 1
-                ? input.countries[0]
-                : undefined,
+            country: gl,
           });
           if (!hit) budget.left -= 1;
           for (const r of results) seen.set(normalizeUrl(r.url), r);
@@ -152,7 +163,13 @@ Rules:
 - A good X names an organisation, a place and a date, and fits the chain of the hypothesis. Exclude projects whose construction or procurement has already started.
 - Use at most ${config.limits.queriesPerHypothesis} searches and ${config.limits.pagesPerHypothesis} page reads. Read a page when the snippet lacks the date or the facts.
 - The date of a signal is the publication date of its source (from the page or Google's date). Leave it empty if you cannot see it.
-- Copy the quote word for word. Never invent URLs, names or dates.
+- Copy the quote word for word. Never invent URLs, names or dates.${
+      onlyCountries(input) && input.countries.length === 1
+        ? ''
+        : `
+- The area is ${describeArea(input, countryName)}. Search country by country: pick the countries of the area where this event is most likely and best reported, give each search its country code and write the query in that country's language (e.g. German for DE, Polish for PL, Japanese for JP). Use a different country for each search.
+- Only keep events inside the area. Ignore results from other countries.`
+    }
 Then answer with the structured result.`,
     tools,
     stopWhen: isStepCount(

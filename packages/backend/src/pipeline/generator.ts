@@ -82,9 +82,9 @@ export async function generateHypotheses(
     `Sphere: CPV ${input.cpvPrefix} · ${sphereName(input.cpvPrefix)}`,
     input.domain ? `Domain inside the sphere: ${input.domain}` : null,
     `Countries: ${countries}`,
-    onlyCountries(input)
+    onlyCountries(input) && input.countries.length === 1
       ? null
-      : 'Several countries: give English queries plus local-language ones where an event type is typical of one country.',
+      : `The area spans several countries: write each query for one named country of ${countries}, in that country's language (e.g. "Bebauungsplan beschlossen Wohngebiet" for Germany), and name in the brief the countries where the event is most common.`,
     `As-of date C: ${input.asOf}. The researcher will look for events published before it.`,
     '',
     `I want to sell into this sphere${input.domain ? ` (${input.domain})` : ''}. Generate ${count} hypotheses of concrete events that can lead to demand for it in ${countries}, with prompts and queries to search for them on the web. Lead time ${config.policy.minLeadMonths}–${config.policy.maxLeadMonths} months.`,
