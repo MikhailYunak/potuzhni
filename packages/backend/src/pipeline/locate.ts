@@ -1,10 +1,11 @@
-import type {
-  Forecast,
-  GeoPrecision,
-  MapPlace,
-  RunInput,
-  Signal,
-  Validation,
+import {
+  type Forecast,
+  type GeoPrecision,
+  type MapPlace,
+  onlyCountries,
+  type RunInput,
+  type Signal,
+  type Validation,
 } from '@org/contracts';
 import { geocode } from '../geo/geocode.js';
 import { countryName, now } from './util.js';
@@ -16,7 +17,7 @@ import { countryName, now } from './util.js';
 
 /** The countries to geocode in: the run's, or the project's in a worldwide run. */
 function searchCountries(forecast: Forecast, input: RunInput): string[] {
-  if (input.countries.length) return input.countries;
+  if (onlyCountries(input)) return input.countries;
   return forecast.place?.country ? [forecast.place.country] : [];
 }
 

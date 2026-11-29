@@ -1,5 +1,6 @@
 import {
-  describeCountries,
+  describeArea,
+  onlyCountries,
   type Hypothesis,
   type Research,
   type RunInput,
@@ -100,7 +101,11 @@ export async function researchHypothesis(
           const { results, hit } = await searchWeb(query, {
             from: windowFrom,
             before: C,
-            country: input.countries[0],
+            // Local results only when the run is one country.
+            country:
+              onlyCountries(input) && input.countries.length === 1
+                ? input.countries[0]
+                : undefined,
           });
           if (!hit) budget.left -= 1;
           for (const r of results) seen.set(normalizeUrl(r.url), r);
@@ -139,7 +144,7 @@ export async function researchHypothesis(
 
   const agent = new ToolLoopAgent({
     model: getModel('researcher'),
-    instructions: `You are the Researcher of POTUZHNI. You get a hypothesis: a kind of public event X that leads to a public tender. Find real, concrete instances of X in ${describeCountries(input.countries, countryName)}.
+    instructions: `You are the Researcher of POTUZHNI. You get a hypothesis: a kind of public event X that leads to a public tender. Find real, concrete instances of X in ${describeArea(input, countryName)}.
 
 Rules:
 - Today is ${C} (date C). Only use sources published before ${C}; ignore anything about later events.

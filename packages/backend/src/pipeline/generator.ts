@@ -1,5 +1,6 @@
 import {
-  describeCountries,
+  describeArea,
+  onlyCountries,
   type Hypothesis,
   type RunInput,
 } from '@org/contracts';
@@ -76,14 +77,14 @@ export async function generateHypotheses(
   input: RunInput,
   count = config.limits.hypotheses,
 ): Promise<{ hypotheses: Hypothesis[]; costUsd: number }> {
-  const countries = describeCountries(input.countries, countryName);
+  const countries = describeArea(input, countryName);
   const prompt = [
     `Sphere: CPV ${input.cpvPrefix} · ${sphereName(input.cpvPrefix)}`,
     input.domain ? `Domain inside the sphere: ${input.domain}` : null,
     `Countries: ${countries}`,
-    input.countries.length
+    onlyCountries(input)
       ? null
-      : 'Any country: give English queries plus local-language ones where an event type is typical of one country.',
+      : 'Several countries: give English queries plus local-language ones where an event type is typical of one country.',
     `As-of date C: ${input.asOf}. The researcher will look for events published before it.`,
     '',
     `I want to sell into this sphere${input.domain ? ` (${input.domain})` : ''}. Generate ${count} hypotheses of concrete events that can lead to demand for it in ${countries}, with prompts and queries to search for them on the web. Lead time ${config.policy.minLeadMonths}–${config.policy.maxLeadMonths} months.`,

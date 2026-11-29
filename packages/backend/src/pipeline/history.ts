@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DuckDBInstance } from '@duckdb/node-api';
-import { type RunInput, RunReportSchema } from '@org/contracts';
+import { onlyCountries, type RunInput, RunReportSchema } from '@org/contracts';
 import { config } from '../config/config.js';
 import { MILESTONES, type MilestoneKind } from '../config/milestones.js';
 import { parquetDir } from '../paths.js';
@@ -153,7 +153,7 @@ export async function historicalDelay(
   if (fromCases) return fromCases;
 
   if (kind === 'plan_published') {
-    const local = input.countries.length
+    const local = onlyCountries(input)
       ? await pinToCallDelays(C, input.countries)
       : [];
     const fromLocal = summarize(

@@ -1,15 +1,16 @@
-import type {
-  Forecast,
-  Hypothesis,
-  MapPlace,
-  Research,
-  RunInput,
-  RunReport,
-  RunStep,
-  RunUpdate,
-  StepStatus,
-  StepUpdate,
-  Validation,
+import {
+  type Forecast,
+  type Hypothesis,
+  type MapPlace,
+  onlyCountries,
+  type Research,
+  type RunInput,
+  type RunReport,
+  type RunStep,
+  type RunUpdate,
+  type StepStatus,
+  type StepUpdate,
+  type Validation,
 } from '@org/contracts';
 import { config } from '../config/config.js';
 import { tendersAfter } from '../dataset/tenders-after.js';
@@ -222,7 +223,9 @@ export async function runPipeline(
         'running',
         `Reading tenders published after ${input.asOf}…`,
       );
-      const notices = await tendersAfter(input.asOf, input.countries);
+      // Region runs check each project in its own country.
+      const scopeCountries = onlyCountries(input) ? input.countries : [];
+      const notices = await tendersAfter(input.asOf, scopeCountries);
       const signals = new Map(
         report.research.flatMap((r) => r.signals).map((s) => [s.id, s]),
       );
@@ -236,7 +239,7 @@ export async function runPipeline(
         try {
           const result = await withRetry(() =>
             validateForecast(f, signals.get(f.signalId), notices, {
-              countries: input.countries,
+              countries: scopeCountries,
               from: input.asOf,
             }),
           );

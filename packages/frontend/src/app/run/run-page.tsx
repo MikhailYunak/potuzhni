@@ -1,4 +1,9 @@
-import { cpvDivisionName, type RunReport } from '@org/contracts';
+import {
+  cpvDivisionName,
+  describeArea,
+  onlyCountries,
+  type RunReport,
+} from '@org/contracts';
 import { ArrowLeft, Loader2, Search } from 'lucide-react';
 import {
   type ReactNode,
@@ -134,9 +139,9 @@ export function RunPage() {
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
             <Fact label="Sphere">CPV {input.cpvPrefix}</Fact>
-            <Fact label="Countries">
-              {input.countries.length
-                ? input.countries.map(countryName).join(', ')
+            <Fact label="Area">
+              {onlyCountries(input) || input.regions.length
+                ? describeArea(input, countryName)
                 : 'Whole world'}
             </Fact>
             <Fact label="As-of date (C)">

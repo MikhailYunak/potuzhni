@@ -11,28 +11,61 @@ import { z } from 'zod';
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const timestamp = z.string().datetime({ offset: true });
 
+export const RegionSchema = z.enum([
+  'EUROPE',
+  'ASIA',
+  'MIDDLE_EAST',
+  'AFRICA',
+  'NORTH_AMERICA',
+  'SOUTH_AMERICA',
+  'OCEANIA',
+]);
+export type Region = z.infer<typeof RegionSchema>;
+
+export const REGION_LABELS: Record<Region, string> = {
+  EUROPE: 'Europe',
+  ASIA: 'Asia',
+  MIDDLE_EAST: 'Middle East',
+  AFRICA: 'Africa',
+  NORTH_AMERICA: 'North America',
+  SOUTH_AMERICA: 'South & Central America',
+  OCEANIA: 'Oceania',
+};
+
 /** What the user asks for: the body of `POST /api/runs` and the CLI flags. */
 export const RunInputSchema = z.object({
   /** The sphere: one CPV prefix (2–8 digits) the run searches in. */
   cpvPrefix: z.string().regex(/^\d{2,8}$/, 'A CPV prefix has 2–8 digits'),
   /** Optional refinement inside the sphere, e.g. "insulation". */
   domain: z.string().trim().max(200).default(''),
-  /** ISO-2 codes; an empty list means the whole world. */
+  /** ISO-2 codes. With no countries and no regions: the whole world. */
   countries: z
     .array(z.string().regex(/^[A-Z]{2}$/, 'Use a two-letter country code'))
     .default([]),
+  /** World regions to search, next to any countries. */
+  regions: z.array(RegionSchema).default([]),
   /** C: only what was published before this day may be used. */
   asOf: isoDate,
 });
 export type RunInput = z.infer<typeof RunInputSchema>;
 
-/** "Finland, Sweden", or "the whole world" for an empty list. */
-export function describeCountries(
-  countries: readonly string[],
+/** "Europe, Japan", or "the whole world" when nothing is chosen. */
+export function describeArea(
+  input: { countries: readonly string[]; regions?: readonly Region[] },
   name: (code: string) => string,
 ): string {
-  return countries.length ? countries.map(name).join(', ') : 'the whole world';
+  const parts = [
+    ...(input.regions ?? []).map((r) => REGION_LABELS[r]),
+    ...input.countries.map(name),
+  ];
+  return parts.length ? parts.join(', ') : 'the whole world';
 }
+
+/** True when a run is limited to the listed countries only. */
+export const onlyCountries = (input: {
+  countries: readonly string[];
+  regions?: readonly Region[];
+}) => input.countries.length > 0 && !(input.regions ?? []).length;
 
 export const RunStepSchema = z.enum([
   'generate',

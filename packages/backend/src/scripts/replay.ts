@@ -6,7 +6,7 @@
 // run's report (the forecasts and their freeze times stay untouched).
 import '../config/env.js';
 import { parseArgs } from 'node:util';
-import type { Forecast, Validation } from '@org/contracts';
+import { type Forecast, onlyCountries, type Validation } from '@org/contracts';
 import { config } from '../config/config.js';
 import { tendersAfter } from '../dataset/tenders-after.js';
 import { forecastSignal } from '../pipeline/forecaster.js';
@@ -26,7 +26,8 @@ if (!runId) throw new Error('Usage: replay <runId> [--frozen [--save]]');
 const report = await loadReport(runId);
 if (!report) throw new Error(`No run ${runId}`);
 const { input } = report;
-const notices = await tendersAfter(input.asOf, input.countries);
+const scopeCountries = onlyCountries(input) ? input.countries : [];
+const notices = await tendersAfter(input.asOf, scopeCountries);
 const signals = new Map(
   report.research.flatMap((r) => r.signals).map((s) => [s.id, s]),
 );
@@ -44,7 +45,7 @@ const validate = async (f: Forecast): Promise<Validation> => {
   try {
     const v = await withRetry(() =>
       validateForecast(f, signals.get(f.signalId), notices, {
-        countries: input.countries,
+        countries: scopeCountries,
         from: input.asOf,
       }),
     );

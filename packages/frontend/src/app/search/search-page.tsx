@@ -15,6 +15,7 @@ const DEFAULT_INPUT: RunInput = {
   cpvPrefix: '45',
   domain: '',
   countries: ['FI'],
+  regions: [],
   asOf: '2026-05-01',
 };
 

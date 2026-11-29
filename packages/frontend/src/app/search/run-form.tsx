@@ -1,4 +1,11 @@
-import { CPV_DIVISIONS, type RunInput } from '@org/contracts';
+import {
+  CPV_DIVISIONS,
+  onlyCountries,
+  REGION_LABELS,
+  type Region,
+  RegionSchema,
+  type RunInput,
+} from '@org/contracts';
 import { Loader2, Play, Square } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -42,22 +49,51 @@ const SPHERE_OPTIONS: Option[] = Object.entries(CPV_DIVISIONS)
 const sphereLabel = (code: string) =>
   CPV_DIVISIONS[code] ? `${code} · ${CPV_DIVISIONS[code]}` : `CPV ${code}`;
 
-// "Whole world" is an empty country list in the run input.
+// The area field holds three kinds of values: "Whole world" (no countries
+// and no regions in the run input), regions ("region:EUROPE") and countries.
 const WORLD = 'WORLD';
-const WORLD_OPTION: Option = {
-  value: WORLD,
-  label: 'Whole world',
-  group: 'Scope',
+const REGION_PREFIX = 'region:';
+const AREA_SCOPE: Option[] = [
+  { value: WORLD, label: 'Whole world', group: 'Scope' },
+  ...RegionSchema.options.map((region) => ({
+    value: `${REGION_PREFIX}${region}`,
+    label: REGION_LABELS[region],
+    group: 'Regions',
+  })),
+];
+
+const areaValues = (input: RunInput): string[] => {
+  const values = [
+    ...input.regions.map((r) => `${REGION_PREFIX}${r}`),
+    ...input.countries,
+  ];
+  return values.length ? values : [WORLD];
 };
 
-/** Whole world and countries exclude each other: the newest pick wins. */
-function toCountries(before: string[], picked: string[]): string[] {
-  const added = picked.filter(
-    (c) => !before.includes(c) && !(before.length === 0 && c === WORLD),
-  );
-  if (added.includes(WORLD)) return [];
-  return picked.filter((c) => c !== WORLD);
+/** Whole world excludes regions and countries: the newest pick wins. */
+function toArea(
+  input: RunInput,
+  picked: string[],
+): Pick<RunInput, 'countries' | 'regions'> {
+  const before = areaValues(input);
+  const added = picked.filter((v) => !before.includes(v));
+  if (added.includes(WORLD)) return { countries: [], regions: [] };
+  const rest = picked.filter((v) => v !== WORLD);
+  return {
+    regions: rest
+      .filter((v) => v.startsWith(REGION_PREFIX))
+      .map((v) => v.slice(REGION_PREFIX.length))
+      .filter((v): v is Region => RegionSchema.safeParse(v).success),
+    countries: rest.filter((v) => !v.startsWith(REGION_PREFIX)),
+  };
 }
+
+const areaLabel = (value: string) =>
+  value === WORLD
+    ? 'Whole world'
+    : value.startsWith(REGION_PREFIX)
+      ? (REGION_LABELS[value.slice(REGION_PREFIX.length) as Region] ?? value)
+      : countryName(value);
 
 const cpvFromSearch = (search: string) =>
   /^\d{2,8}$/.test(search) ? search : null;
@@ -132,9 +168,9 @@ export function RunForm({
       <CardHeader>
         <CardTitle>Search</CardTitle>
         <CardDescription>
-          Pick a sphere and a date C. Agents look for signals published before
-          C, forecast the tenders they lead to, then check the real tenders
-          after C.
+          Pick a sphere and an as-of date (C). Agents look for signals (X)
+          published before it, forecast the tenders (Y′) they lead to, then
+          check the actual tenders (Y) published after it.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -188,27 +224,23 @@ export function RunForm({
 
           <Field
             id="countries"
-            label="Countries"
+            label="Countries and regions"
             hint={
-              value.countries.length
+              onlyCountries(value)
                 ? undefined
-                : 'Signals from anywhere; real tenders are checked in the EU/EEA, Switzerland and the UK (TED).'
+                : 'Actual tenders (Y) can be checked where TED publishes them: the EU/EEA, Switzerland and the UK.'
             }
             error={errors.countries}
           >
             <MultiSelect
               id="countries"
-              options={[WORLD_OPTION, ...countryOptions]}
-              value={value.countries.length ? value.countries : [WORLD]}
-              onChange={(picked) =>
-                set({ countries: toCountries(value.countries, picked) })
-              }
-              placeholder="Choose countries"
-              searchPlaceholder="Whole world, Finland or FI…"
-              emptyText="No country match."
-              chipLabel={(code) =>
-                code === WORLD ? 'Whole world' : countryName(code)
-              }
+              options={[...AREA_SCOPE, ...countryOptions]}
+              value={areaValues(value)}
+              onChange={(picked) => set(toArea(value, picked))}
+              placeholder="Choose countries or regions"
+              searchPlaceholder="Europe, Finland or FI…"
+              emptyText="No country or region match."
+              chipLabel={areaLabel}
               disabled={busy}
               invalid={Boolean(errors.countries)}
             />

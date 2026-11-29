@@ -166,9 +166,9 @@ export async function validateForecast(
       costUsd: 0,
     };
   }
-  // Worldwide runs: a project outside TED's countries cannot be checked.
+  // A project outside TED's countries cannot be checked.
   const country = forecast.place?.country ?? null;
-  if (!scope.countries.length && country && !tedCovers(country)) {
+  if (country && !tedCovers(country)) {
     return {
       validation: {
         forecastId: forecast.id,

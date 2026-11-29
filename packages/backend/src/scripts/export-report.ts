@@ -7,7 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   cpvDivisionName,
-  describeCountries,
+  describeArea,
   type Forecast,
   type Hypothesis,
   type MapPlace,
@@ -121,7 +121,7 @@ function render(report: RunReport): string {
     '',
     `| Sphere | Domain | Countries | As-of date (C) | Started | Cost |`,
     `|---|---|---|---|---|---|`,
-    `| CPV ${input.cpvPrefix} · ${cpvDivisionName(input.cpvPrefix) ?? ''} | ${input.domain || '—'} | ${describeCountries(input.countries, countryName)} | ${input.asOf} | ${report.startedAt.replace('T', ' ').slice(0, 16)} UTC | $${report.costUsd.toFixed(4)} |`,
+    `| CPV ${input.cpvPrefix} · ${cpvDivisionName(input.cpvPrefix) ?? ''} | ${input.domain || '—'} | ${describeArea(input, countryName)} | ${input.asOf} | ${report.startedAt.replace('T', ' ').slice(0, 16)} UTC | $${report.costUsd.toFixed(4)} |`,
     '',
     `**Pipeline:** ${report.hypotheses.length} hypotheses → ${report.research.length} researched → ${report.research.filter((r) => r.kept).length} kept → ${keptSignals} signals (X) → ${report.forecasts.length} forecasts (Y′, frozen) → ${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} due before C · ${count('not_due')} not due yet · ${count('no_coverage')} without a tender source.`,
     '',
