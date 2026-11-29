@@ -60,6 +60,13 @@
           "cwd": "packages/backend"
         }
       },
+      "replay": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx --conditions=@org/source src/scripts/replay.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "serve": {
         "continuous": true,
         "dependsOn": [

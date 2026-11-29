@@ -193,7 +193,7 @@ export async function runPipeline(
       step(
         'validate',
         'running',
-        `Matching ${report.forecasts.length} forecasts against ${notices.length} tenders…`,
+        `Matching ${report.forecasts.length} forecasts against ${notices.length} dataset tenders and TED…`,
       );
       await mapPool(report.forecasts, config.limits.concurrency, async (f) => {
         let record: Validation;
@@ -202,6 +202,7 @@ export async function runPipeline(
             f,
             signals.get(f.signalId),
             notices,
+            { countries: input.countries, from: input.asOf },
           );
           spend(result.costUsd);
           record = result.validation;

@@ -120,6 +120,8 @@ export const ForecastSchema = z.object({
   /** What the tender is about. */
   tender: z.string(),
   cpv: z.array(z.string()),
+  /** Words naming the project or site, frozen with Y′ to look for Y by. */
+  keywords: z.array(z.string()).default([]),
   /** x, copied from the signal. */
   signalDate: isoDate,
   /** Median delay from X to Y for this kind of event. */
@@ -145,9 +147,11 @@ export type Forecast = z.infer<typeof ForecastSchema>;
 export const VerdictSchema = z.enum(['hit', 'early', 'late', 'no_match']);
 export type Verdict = z.infer<typeof VerdictSchema>;
 
-/** A tender notice from the dataset. */
+/** A tender notice (dataset or TED). */
 export const NoticeSchema = z.object({
   id: z.string(),
+  /** competition: call for tenders; prior_info: the notice announcing one. */
+  kind: z.enum(['competition', 'prior_info']).default('competition'),
   title: z.string(),
   buyer: z.string(),
   /** y: when it was published. */

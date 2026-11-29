@@ -3,11 +3,14 @@ import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { costOf, getModel } from '../ai/model.js';
 import type { TenderNotice } from '../dataset/tenders-after.js';
-import { daysBetween, now } from './util.js';
+import { searchTedTenders } from '../search/ted.js';
+import { daysBetween, errorText, now } from './util.js';
 
 // 4 · Validation: find the real tender Y (published after C) that matches a
-// frozen forecast Y′ by buyer, project and CPV, and measure the error. Code
-// shortlists notices by word overlap; a judge model picks the same project.
+// frozen forecast Y′ by buyer, project and CPV, and measure the error. The
+// candidates are the dataset's calls after C plus a TED search by the frozen
+// buyer and keywords; code shortlists them by word overlap and a judge model
+// picks the same project.
 
 const STOP = new Set([
   'the',
@@ -63,12 +66,13 @@ function shortlist(
   forecast: Forecast,
   signal: Signal | undefined,
   notices: TenderNotice[],
-  size = 8,
+  size = 10,
 ): TenderNotice[] {
   const buyer = stems(
     `${forecast.buyer} ${signal?.company ?? ''} ${signal?.place ?? ''}`,
   );
   const subject = stems(`${forecast.tender} ${signal?.title ?? ''}`);
+  const keywords = stems(forecast.keywords.join(' '));
   const divisions = new Set(forecast.cpv.map((c) => c.slice(0, 2)));
   const groups = new Set(forecast.cpv.map((c) => c.slice(0, 3)));
   return notices
@@ -78,9 +82,11 @@ function shortlist(
         : n.cpv.some((c) => divisions.has(c.slice(0, 2)))
           ? 1
           : 0;
+      const body = stems(`${n.title} ${n.description}`);
       const score =
         3 * overlap(buyer, stems(n.buyer)) +
-        overlap(subject, stems(`${n.title} ${n.description}`)) +
+        overlap(subject, body) +
+        3 * overlap(keywords, body) +
         cpvScore;
       return { n, score, buyerHit: overlap(buyer, stems(n.buyer)) > 0 };
     })
@@ -105,12 +111,40 @@ function verdictFor(forecast: Forecast, date: string): Verdict {
   return 'hit';
 }
 
+/** "ted:FI:347638-2026" and "ted:347638-2026" are the same TED notice. */
+const noticeKey = (n: TenderNotice) => {
+  const ted = /^ted:(?:[A-Z]{2}:)?(\d+-\d{4})$/.exec(n.id);
+  return ted ? `ted:${ted[1]}` : n.id;
+};
+
+export interface ValidationScope {
+  countries: string[];
+  /** C */
+  from: string;
+}
+
 export async function validateForecast(
   forecast: Forecast,
   signal: Signal | undefined,
-  notices: TenderNotice[],
+  datasetNotices: TenderNotice[],
+  scope: ValidationScope,
 ): Promise<{ validation: Validation; costUsd: number }> {
-  const candidates = shortlist(forecast, signal, notices);
+  let tedNote = '';
+  const ted = await searchTedTenders({
+    countries: scope.countries,
+    from: scope.from,
+    buyer: forecast.buyer,
+    keywords: forecast.keywords,
+    cpv: forecast.cpv,
+  }).catch((error) => {
+    tedNote = ` (TED unavailable: ${errorText(error)})`;
+    return [];
+  });
+  const byKey = new Map<string, TenderNotice>();
+  for (const n of [...ted, ...datasetNotices]) {
+    if (!byKey.has(noticeKey(n))) byKey.set(noticeKey(n), n);
+  }
+  const candidates = shortlist(forecast, signal, [...byKey.values()]);
   const empty = (reason: string): Validation => ({
     forecastId: forecast.id,
     verdict: 'no_match',
@@ -121,7 +155,9 @@ export async function validateForecast(
   });
   if (!candidates.length) {
     return {
-      validation: empty('No tender after C shares the buyer or subject.'),
+      validation: empty(
+        `No tender after C shares the buyer or subject (dataset + ${ted.length} from TED).${tedNote}`,
+      ),
       costUsd: 0,
     };
   }
@@ -129,7 +165,7 @@ export async function validateForecast(
   const result = await generateText({
     model: getModel('validator'),
     instructions:
-      'You check a tender forecast against real tender notices. Pick the notice that is the predicted purchase: the same buyer (or its unit/company) and the same project or need. A similar subject from a different buyer is not a match. If none matches, answer "".',
+      'You check a tender forecast against real tender notices. Pick the notice that is the predicted purchase: the same buyer (or its unit/company) and the same project or need. A prior information notice (PIN) announcing that tender counts. A similar subject from a different buyer, or a design/consultancy purchase when construction was forecast, is not a match. If none matches, answer "".',
     prompt: [
       `Forecast: ${forecast.buyer} will tender "${forecast.tender}" (CPV ${forecast.cpv.join(', ')}) around ${forecast.date} (interval ${forecast.from} … ${forecast.to}).`,
       signal
@@ -139,7 +175,7 @@ export async function validateForecast(
       'Notices:',
       ...candidates.map(
         (n) =>
-          `- id=${n.id} | ${n.date} | buyer: ${n.buyer} | ${n.title} | CPV ${n.cpv.slice(0, 4).join(', ')} | ${n.description.slice(0, 200)}`,
+          `- id=${n.id} | ${n.kind === 'prior_info' ? 'PIN' : 'call'} | ${n.date} | buyer: ${n.buyer} | ${n.title} | CPV ${n.cpv.slice(0, 4).join(', ')} | ${n.description.slice(0, 200)}`,
       ),
     ].join('\n'),
     output: Output.object({ schema: JudgeSchema }),

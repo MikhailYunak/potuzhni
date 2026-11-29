@@ -73,6 +73,9 @@ function ValidationLine({
         <Badge className={VERDICT_TONE[validation.verdict]}>
           {VERDICT_LABELS[validation.verdict]}
         </Badge>
+        {notice?.kind === 'prior_info' && (
+          <Badge variant="outline">Prior information notice</Badge>
+        )}
         {validation.errorDays !== null && (
           <span className="font-mono text-xs text-muted-foreground">
             y − Y′ = {validation.errorDays > 0 ? '+' : ''}
@@ -130,9 +133,11 @@ function ForecastBlock({
         ))}{' '}
         = {forecast.date}
       </p>
-      {forecast.cpv.length > 0 && (
+      {(forecast.cpv.length > 0 || forecast.keywords.length > 0) && (
         <p className="font-mono text-[11px] text-muted-foreground">
-          CPV {forecast.cpv.join(', ')}
+          {forecast.cpv.length > 0 && `CPV ${forecast.cpv.join(', ')}`}
+          {forecast.keywords.length > 0 &&
+            ` · Y searched by “${forecast.keywords.join('”, “')}”`}
         </p>
       )}
       <ValidationLine validation={validation} />

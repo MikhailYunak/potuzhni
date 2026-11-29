@@ -30,6 +30,11 @@ const PlanSchema = z.object({
     ),
   tender: z.string().describe('What the tender will buy, in one line.'),
   cpv: z.array(z.string()).describe('1–3 CPV codes (8 digits) of the tender.'),
+  keywords: z
+    .array(z.string())
+    .describe(
+      '1–3 distinctive words that a tender notice for this project would contain: the site, district or project name (e.g. "Kaukajärvi"), not generic words.',
+    ),
   kind: z
     .enum(MILESTONE_KINDS)
     .describe('The kind of event X, to pick the historical delay.'),
@@ -111,6 +116,10 @@ Add adjustments only for project conditions the signal confirms (financing secur
     cpv: plan.cpv
       .map((code) => code.slice(0, 8))
       .filter((code) => /^\d{8}$/.test(code))
+      .slice(0, 3),
+    keywords: plan.keywords
+      .map((k) => k.trim())
+      .filter(Boolean)
       .slice(0, 3),
     signalDate: signal.date,
     baseDelayDays: base,

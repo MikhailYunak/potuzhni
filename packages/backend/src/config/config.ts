@@ -37,7 +37,7 @@ const EnvSchema = z.object({
   POTUZHNI_QUERIES_PER_HYPOTHESIS: int(2),
   POTUZHNI_MAX_SEARCHES_PER_RUN: int(20),
   POTUZHNI_MAX_PAGES_PER_HYPOTHESIS: int(3),
-  POTUZHNI_KEEP_THRESHOLD: share(0.6),
+  POTUZHNI_KEEP_THRESHOLD: share(0.5),
   POTUZHNI_MIN_LEAD_MONTHS: int(2),
   POTUZHNI_MAX_LEAD_MONTHS: int(12),
   POTUZHNI_CONCURRENCY: int(4),
@@ -82,6 +82,7 @@ export const config = {
     runsDir: path.join(dataDir, 'runs'),
     searchCacheDir: path.join(dataDir, 'cache', 'search'),
     pageCacheDir: path.join(dataDir, 'cache', 'pages'),
+    tedCacheDir: path.join(dataDir, 'cache', 'ted'),
   },
 };
 

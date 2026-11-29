@@ -10,8 +10,8 @@ export interface TenderNotice extends Notice {
 const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 /**
- * Calls for competition published on or after `from` in the countries, one per
- * procedure (its first notice). These are the real tenders Y; read them only
+ * Calls for competition and prior information notices published on or after
+ * `from` in the countries, one per procedure (its first notice). These are the real tenders Y; read them only
  * after the forecasts are frozen.
  */
 export async function tendersAfter(
@@ -25,6 +25,7 @@ export async function tendersAfter(
     const reader = await connection.runAndReadAll(`
       WITH n AS (
         SELECT notice_ref, coalesce(tender_id::VARCHAR, notice_ref) AS tender_id,
+               notice_type,
                coalesce(title, '') AS title, coalesce(buyer_name, '') AS buyer,
                url, published_at::DATE AS d,
                left(coalesce(description, ''), 400) AS description,
@@ -33,11 +34,12 @@ export async function tendersAfter(
                  coalesce(flatten(list_transform(lots, lambda l: coalesce(l.cpv_codes, []))), [])
                )) AS cpvs
         FROM read_parquet(${notices})
-        WHERE notice_type = 'competition'
+        WHERE notice_type IN ('competition', 'prior_info')
           AND published_at::DATE >= DATE ${sqlString(from)}
           AND country IN (${countries.map(sqlString).join(', ')})
       )
-      SELECT arg_min(notice_ref, d) AS id, arg_min(title, d) AS title,
+      SELECT arg_min(notice_ref, d) AS id, arg_min(notice_type, d) AS kind,
+             arg_min(title, d) AS title,
              arg_min(buyer, d) AS buyer, arg_min(url, d) AS url,
              strftime(min(d), '%Y-%m-%d') AS date,
              arg_min(description, d) AS description,
@@ -46,6 +48,7 @@ export async function tendersAfter(
     `);
     return reader.getRowObjectsJson().map((row) => ({
       id: String(row.id),
+      kind: row.kind === 'prior_info' ? 'prior_info' : 'competition',
       title: String(row.title ?? ''),
       buyer: String(row.buyer ?? ''),
       url: row.url ? String(row.url) : null,
