@@ -12,6 +12,9 @@ hypotheses of which 8 researched, 16 web searches, $0.02–0.03 per run.
 | [run-mx1gefws-9066](run-mx1gefws-9066.md) | 45 Construction work | 19 → 4 | 7 | 1 | 0 | 1 | 5 |
 | [run-mx1gpgry-487c](run-mx1gpgry-487c.md) | 45 Construction work | 20 → 6 | 11 | 2 | 1 | 0 | 8 |
 | [run-mx1h04l4-ec44](run-mx1h04l4-ec44.md) | 33 Medical equipment | 20 → 3 | 4 | 0 | 0 | 0 | 4 |
+| [run-mx1hrygd-1638](run-mx1hrygd-1638.md) | 45 Construction work | 20 → 4 | 6 | 1* | 0 | 0 | 5 |
+
+\* weak match, see the Kuopio case below.
 
 run-mx1gefws-9066 used a 12-month signal window. Its validation was re-run
 with the fixed Validator (`replay --frozen --save`): the first pass failed on
@@ -23,6 +26,8 @@ signals less directly (a planned surgical robot was scheduled for 2028 in the
 signal itself; vaccine programme changes go through national procurement), so
 construction-type spheres, where a decision leads to a works tender, suit the
 method best.
+run-mx1hrygd-1638 was started from the web UI (screenshots below) with the
+current code, including forecasts from dates stated in the source.
 
 ## Proven cases
 
@@ -33,6 +38,11 @@ method best.
 | Padasjoki council approves a €10M school project | 2026-03-18 | 2026-09-14 [07-01 … 11-28] | [675031-2026](https://ted.europa.eu/en/notice/-/detail/675031-2026) Padasjoen kunta: Pappilanmäen koulu, contractor survey (PIN) | 2026-10-01 | Hit, +17 d |
 | Same budget proposal funds the Liminka–Oulu double track | 2025-11-20 | 2026-04-19 [02-03 … 07-03] | [383178-2026](https://ted.europa.eu/en/notice/-/detail/383178-2026) Väylävirasto: Liminka–Oulu kaksoisraide, market dialogue (PIN) | 2026-06-04 | Hit, +46 d |
 | Jämsä social and health centre gets loan authority | 2026-02-12 | 2026-09-25 [07-12 … 12-09] | [340804-2026](https://ted.europa.eu/en/notice/-/detail/340804-2026) Keski-Suomen hyvinvointialue: Jämsän sote-keskus, KVR-urakka (call) | 2026-05-19 | Early, −129 d |
+| Kuopio council approves its school and kindergarten network plan | 2026-02-16 | 2026-07-16 [05-02 … 09-29] | [386669-2026](https://ted.europa.eu/en/notice/-/detail/386669-2026) Kuopion kaupunki: Kaarenhovin päiväkoti, KVR-urakka (PIN) | 2026-06-05 | Hit*, −41 d |
+
+\* Weak: the judge accepted a new kindergarten by the same buyer, but the plan
+names other kindergarten sites (Haapaniemi, Neulamäki, Inkilänmäki, Pirtti),
+not Kaarenhovi. Count it as a match of the buyer and need, not of the project.
 
 Notes:
 
@@ -49,3 +59,15 @@ Notes:
   median of 185 days from 4 cases instead of the expert 150.
 - A judge model (Haiku) decides whether a notice is the same project; its
   reason is in each report.
+
+## Screenshots
+
+| Live run | Finished run | Run report |
+|---|---|---|
+| ![Live run](../screenshots/1-live-run.png) | ![Finished run](../screenshots/2-run-finished.png) | ![Run report](../screenshots/3-report.png) |
+
+1. The run streams step by step (AI SDK UI message stream): the Generator's
+   hypotheses appear first, then each researched one with its verdict.
+2. The finished run of run-mx1hrygd-1638, kept hypotheses only.
+3. The report of run-mx1gpgry-487c: the Padasjoki chain, signal X → frozen
+   forecast Y′ with its formula → the real TED notice Y (hit, +17 days).

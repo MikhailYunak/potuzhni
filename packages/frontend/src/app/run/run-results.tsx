@@ -320,12 +320,19 @@ export function RunResults({
   const forecastBy = new Map(forecasts.map((f) => [f.signalId, f]));
   const validationBy = new Map(validations.map((v) => [v.forecastId, v]));
   const hits = validations.filter((v) => v.verdict === 'hit').length;
-  const matched = validations.filter((v) => v.notice).length;
+  const matchedCount = validations.filter((v) => v.notice).length;
 
-  // Kept first, then researched, then the rest; by confidence.
+  // Hypotheses with a matched tender Y first, then kept, then researched,
+  // then the rest; by confidence.
+  const matched = new Set(
+    forecasts
+      .filter((f) => validationBy.get(f.id)?.notice)
+      .map((f) => f.hypothesisId),
+  );
   const rank = (h: Hypothesis) => {
     const r = researchBy.get(h.id);
-    return r ? (r.kept ? 2 : 1) + r.confidence : h.prior / 10;
+    const base = r ? (r.kept ? 2 : 1) + r.confidence : h.prior / 10;
+    return matched.has(h.id) ? base + 10 : base;
   };
   const shown = [...hypotheses]
     .filter((h) => filter === 'all' || researchBy.get(h.id)?.kept)
@@ -346,7 +353,7 @@ export function RunResults({
           value={research.reduce((n, r) => n + r.signals.length, 0)}
         />
         <Stat label="Forecasts Y′" value={forecasts.length} />
-        <Stat label="Matched Y" value={`${matched} (${hits} hit)`} />
+        <Stat label="Matched Y" value={`${matchedCount} (${hits} hit)`} />
       </div>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Hypotheses and their evidence</h2>
