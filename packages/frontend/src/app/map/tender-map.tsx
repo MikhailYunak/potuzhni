@@ -1,5 +1,12 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import MapGL, {
   AttributionControl,
   Layer,
@@ -47,10 +54,17 @@ interface TenderMapProps {
   /** The selected forecast: its sidebar is open and the map flies to it. */
   selectedId: string | null;
   onSelect: (forecastId: string | null) => void;
+  /** Controls shown at the top left, before the legend (e.g. New search). */
+  actions?: ReactNode;
 }
 
 /** The run's forecasts on the map, coloured by verdict. */
-export function TenderMap({ points, selectedId, onSelect }: TenderMapProps) {
+export function TenderMap({
+  points,
+  selectedId,
+  onSelect,
+  actions,
+}: TenderMapProps) {
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<HoverState | null>(null);
@@ -207,32 +221,37 @@ export function TenderMap({ points, selectedId, onSelect }: TenderMapProps) {
         <AttributionControl position="bottom-left" compact />
       </MapGL>
 
-      {/* Legend */}
+      {/* Actions and legend */}
       <div
-        className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-2 rounded-md border border-border bg-card/90 px-3 py-2 text-xs"
-        style={{ maxWidth: selected ? 'calc(100% - 30rem)' : undefined }}
+        className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-start gap-2"
+        style={{
+          maxWidth: selected ? 'calc(100% - 30rem)' : 'calc(100% - 1.5rem)',
+        }}
       >
-        {points.length === 0 ? (
-          <span className="text-muted-foreground">
-            No forecasts on the map yet.
-          </span>
-        ) : (
-          [...counts].map(([verdict, count]) => (
-            <span key={verdict} className="flex items-center gap-1.5">
-              <span
-                className="size-2.5 rounded-full"
-                style={{
-                  background:
-                    VERDICT_COLORS[verdict as keyof typeof VERDICT_COLORS],
-                }}
-              />
-              {verdict === 'pending'
-                ? 'Not validated'
-                : VERDICT_LABELS[verdict as keyof typeof VERDICT_LABELS]}{' '}
-              · {count}
+        {actions && <div className="pointer-events-auto">{actions}</div>}
+        <div className="flex flex-wrap gap-2 rounded-md border border-border bg-card/90 px-3 py-2 text-xs">
+          {points.length === 0 ? (
+            <span className="text-muted-foreground">
+              No forecasts on the map yet.
             </span>
-          ))
-        )}
+          ) : (
+            [...counts].map(([verdict, count]) => (
+              <span key={verdict} className="flex items-center gap-1.5">
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{
+                    background:
+                      VERDICT_COLORS[verdict as keyof typeof VERDICT_COLORS],
+                  }}
+                />
+                {verdict === 'pending'
+                  ? 'Not validated'
+                  : VERDICT_LABELS[verdict as keyof typeof VERDICT_LABELS]}{' '}
+                · {count}
+              </span>
+            ))
+          )}
+        </div>
       </div>
 
       {hover && (

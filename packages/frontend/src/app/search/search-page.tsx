@@ -1,6 +1,6 @@
-import type { RunInput } from '@org/contracts';
+import { type RunInput, RunInputSchema } from '@org/contracts';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { countryName, FALLBACK_COUNTRIES } from '@/lib/countries';
 import { useRun } from '@/lib/runs/use-run';
@@ -27,7 +27,14 @@ const COUNTRY_OPTIONS: Option[] = FALLBACK_COUNTRIES.map((code) => ({
 /** Page 1: the search form and the live stream of the run it starts. */
 export function SearchPage() {
   const navigate = useNavigate();
-  const [input, setInput] = useState<RunInput>(DEFAULT_INPUT);
+  const location = useLocation();
+  // "New search" on a report brings that run's input along.
+  const [input, setInput] = useState<RunInput>(() => {
+    const passed = RunInputSchema.safeParse(
+      (location.state as { input?: unknown } | null)?.input,
+    );
+    return passed.success ? passed.data : DEFAULT_INPUT;
+  });
   const { state, start, reset } = useRun();
   const toastedFailure = useRef<string | null>(null);
   const busy = state.status === 'connecting' || state.status === 'running';

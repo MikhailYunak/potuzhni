@@ -1,5 +1,5 @@
 import { cpvDivisionName, type RunReport } from '@org/contracts';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Search } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Badge } from '@/components/ui/badge';
@@ -62,9 +62,10 @@ export function RunPage() {
     };
   }, [id]);
 
+  // Back to the search, with this run's sphere, countries and C filled in.
   const back = (
     <Button asChild size="sm" variant="ghost" className="self-start">
-      <Link to="/">
+      <Link to="/" state={report ? { input: report.input } : undefined}>
         <ArrowLeft />
         New search
       </Link>
@@ -150,6 +151,14 @@ export function RunPage() {
           points={points}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          actions={
+            <Button asChild size="sm" className="shadow-lg">
+              <Link to="/" state={{ input }}>
+                <Search />
+                New search
+              </Link>
+            </Button>
+          }
         />
       </section>
     </div>
