@@ -247,6 +247,20 @@ export function RunForm({
           </Field>
 
           <Field
+            id="city"
+            label="City (optional)"
+            hint="Official records (TED plans and contracts) are limited to buyers in this city."
+          >
+            <Input
+              id="city"
+              placeholder="e.g. Tampere"
+              value={value.city}
+              onChange={(e) => set({ city: e.target.value })}
+              disabled={busy}
+            />
+          </Field>
+
+          <Field
             id="as-of"
             label="As-of date (C)"
             hint="Signals (X) must be published before this date; actual tenders (Y) are checked after it."

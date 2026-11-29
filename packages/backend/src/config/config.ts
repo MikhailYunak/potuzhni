@@ -31,6 +31,9 @@ const EnvSchema = z.object({
   POTUZHNI_RESEARCHER_MODEL: text(DEFAULT_MODEL),
   POTUZHNI_FORECASTER_MODEL: text(DEFAULT_MODEL),
   POTUZHNI_VALIDATOR_MODEL: text(DEFAULT_MODEL),
+  POTUZHNI_ANALYST_MODEL: text(DEFAULT_MODEL),
+  /** The stronger model for a deep analysis of one forecast. */
+  POTUZHNI_DEEP_MODEL: text('anthropic/claude-sonnet-5.5'),
 
   POTUZHNI_HYPOTHESES: int(20),
   POTUZHNI_RESEARCHED: int(8),
@@ -49,7 +52,13 @@ const EnvSchema = z.object({
 
 const env = EnvSchema.parse(process.env);
 
-export type AgentRole = 'generator' | 'researcher' | 'forecaster' | 'validator';
+export type AgentRole =
+  | 'generator'
+  | 'researcher'
+  | 'forecaster'
+  | 'validator'
+  | 'analyst'
+  | 'deep';
 
 const dataDir = path.resolve(workspaceRoot, env.POTUZHNI_DATA_DIR);
 
@@ -59,6 +68,8 @@ export const config = {
     researcher: env.POTUZHNI_RESEARCHER_MODEL,
     forecaster: env.POTUZHNI_FORECASTER_MODEL,
     validator: env.POTUZHNI_VALIDATOR_MODEL,
+    analyst: env.POTUZHNI_ANALYST_MODEL,
+    deep: env.POTUZHNI_DEEP_MODEL,
   } satisfies Record<AgentRole, string>,
   limits: {
     /** Hypotheses the Generator writes. */

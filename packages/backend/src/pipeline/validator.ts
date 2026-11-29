@@ -201,7 +201,13 @@ export async function validateForecast(
   for (const n of [...ted, ...datasetNotices]) {
     if (!byKey.has(noticeKey(n))) byKey.set(noticeKey(n), n);
   }
-  const candidates = shortlist(forecast, signal, [...byKey.values()]);
+  // A forecast made from a prior information notice predicts the call that
+  // follows it: another prior notice does not count as its tender (Y).
+  const fromPlan = signal?.hypothesisId === 'src-plan';
+  const pool = [...byKey.values()].filter(
+    (n) => !fromPlan || n.kind === 'competition',
+  );
+  const candidates = shortlist(forecast, signal, pool);
   const empty = (reason: string): Validation => ({
     forecastId: forecast.id,
     verdict: 'no_match',

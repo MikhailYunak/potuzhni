@@ -18,6 +18,7 @@ import { forecastSignal } from './forecaster.js';
 import { generateHypotheses } from './generator.js';
 import { locateForecast } from './locate.js';
 import { researchHypothesis, SearchBudget } from './researcher.js';
+import { officialSignals } from './sources.js';
 import { saveReport } from './store.js';
 import { errorText, mapPool, newId, now, withRetry } from './util.js';
 import { validateForecast } from './validator.js';
@@ -170,15 +171,48 @@ export async function runPipeline(
         `${done}/${chosen.length} hypotheses researched`,
       );
     });
-    const kept = report.research.filter((r) => r.kept);
+    const researched = report.research.filter((r) => r.kept);
     const searches = report.research.reduce((n, r) => n + r.searches, 0);
     step(
       'research',
       'done',
-      `${kept.length} of ${chosen.length} kept · ${kept.reduce((n, r) => n + r.signals.length, 0)} signals X · ${searches} searches`,
+      `${researched.length} of ${chosen.length} kept · ${researched.reduce((n, r) => n + r.signals.length, 0)} signals X · ${searches} searches`,
     );
     await saveReport(report);
     runUpdate();
+
+    // 2b · Official records: code collects TED plans and expiring
+    // contracts before C; a model only picks the relevant ones by id.
+    step('sources', 'running', 'Collecting official records from TED…');
+    try {
+      const sources = await withRetry(() => officialSignals(input));
+      spend(sources.costUsd);
+      for (const h of sources.hypotheses) {
+        report.hypotheses.push(h);
+        emit.hypothesis(h);
+      }
+      for (const r of sources.research) {
+        report.research.push(r);
+        emit.research(r);
+      }
+      const picked = sources.research.reduce((n, r) => n + r.signals.length, 0);
+      step(
+        'sources',
+        sources.read ? 'done' : 'skipped',
+        sources.read
+          ? `${sources.read} official records read · ${picked} picked as signals X`
+          : 'No official records for this sphere and area before C',
+      );
+    } catch (error) {
+      step(
+        'sources',
+        'skipped',
+        `Official records unavailable: ${errorText(error)}`,
+      );
+    }
+    await saveReport(report);
+    runUpdate();
+    const kept = report.research.filter((r) => r.kept);
 
     if (!kept.length) {
       step('forecast', 'skipped', 'No hypothesis reached the threshold');

@@ -13,6 +13,7 @@ const { values } = parseArgs({
     domain: { type: 'string', default: '' },
     country: { type: 'string', multiple: true },
     region: { type: 'string', multiple: true },
+    city: { type: 'string', default: '' },
     'as-of': { type: 'string' },
     hypotheses: { type: 'string' },
     researched: { type: 'string' },
@@ -24,6 +25,7 @@ const input = RunInputSchema.parse({
   domain: values.domain,
   countries: (values.country ?? []).flatMap((c) => c.toUpperCase().split(',')),
   regions: (values.region ?? []).flatMap((r) => r.toUpperCase().split(',')),
+  city: values.city,
   asOf: values['as-of'],
 });
 if (values.hypotheses) config.limits.hypotheses = Number(values.hypotheses);

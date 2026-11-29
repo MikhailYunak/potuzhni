@@ -44,6 +44,8 @@ export const RunInputSchema = z.object({
     .default([]),
   /** World regions to search, next to any countries. */
   regions: z.array(RegionSchema).default([]),
+  /** Optional city: official records are limited to its buyers. */
+  city: z.string().trim().max(100).default(''),
   /** C: only what was published before this day may be used. */
   asOf: isoDate,
 });
@@ -51,10 +53,15 @@ export type RunInput = z.infer<typeof RunInputSchema>;
 
 /** "Europe, Japan", or "the whole world" when nothing is chosen. */
 export function describeArea(
-  input: { countries: readonly string[]; regions?: readonly Region[] },
+  input: {
+    countries: readonly string[];
+    regions?: readonly Region[];
+    city?: string;
+  },
   name: (code: string) => string,
 ): string {
   const parts = [
+    ...(input.city ? [input.city] : []),
     ...(input.regions ?? []).map((r) => REGION_LABELS[r]),
     ...input.countries.map(name),
   ];
@@ -70,6 +77,7 @@ export const onlyCountries = (input: {
 export const RunStepSchema = z.enum([
   'generate',
   'research',
+  'sources',
   'forecast',
   'validate',
   'locate',

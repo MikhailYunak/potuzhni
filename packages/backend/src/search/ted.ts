@@ -94,13 +94,17 @@ function throttled<T>(task: () => Promise<T>): Promise<T> {
 
 type Raw = Record<string, unknown>;
 
-async function post(query: string, limit: number): Promise<Raw[]> {
+async function post(
+  query: string,
+  limit: number,
+  fields: readonly string[] = FIELDS,
+): Promise<Raw[]> {
   for (let attempt = 0; ; attempt++) {
     const response = await throttled(() =>
       fetch(SEARCH_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ query, fields: FIELDS, limit }),
+        body: JSON.stringify({ query, fields, limit }),
         signal: AbortSignal.timeout(25_000),
       }),
     );
@@ -238,4 +242,49 @@ export async function searchTedTenders(
     }
   }
   return [...found.values()];
+}
+
+/** ISO-2 → TED's ISO-3 codes; unknown codes are left out. */
+export const tedCountries = (codes: readonly string[]) =>
+  codes
+    .map((c) => ISO3[c.toUpperCase()])
+    .filter((c): c is string => Boolean(c));
+
+/** A TED notice with the fields the official-records source needs. */
+export interface TedRecord extends TenderNotice {
+  noticeType: string;
+  /** Latest lot contract end, for award notices. */
+  contractEnd: string | null;
+}
+
+/** Runs a TED expert query and returns its notices as records (cached). */
+export async function tedRecords(
+  query: string,
+  limit: number,
+): Promise<TedRecord[]> {
+  const fields = [...FIELDS, 'notice-type', 'contract-duration-end-date-lot'];
+  const { value } = await cached(
+    config.paths.tedCacheDir,
+    `records|${query}|${limit}`,
+    () => post(query, limit, fields),
+  );
+  return value.flatMap((raw): TedRecord[] => {
+    const notice = toNotice(raw);
+    if (!notice) return [];
+    const ends = (
+      Array.isArray(raw['contract-duration-end-date-lot'])
+        ? (raw['contract-duration-end-date-lot'] as unknown[])
+        : []
+    )
+      .map((d) => String(d).slice(0, 10))
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .sort();
+    return [
+      {
+        ...notice,
+        noticeType: String(raw['notice-type'] ?? ''),
+        contractEnd: ends.at(-1) ?? null,
+      },
+    ];
+  });
 }

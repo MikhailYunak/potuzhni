@@ -13,6 +13,10 @@ export const RUN_STEPS: StepDef[] = [
     id: 'research',
     label: 'Researcher: signals (X) before the as-of date (C)',
   },
+  {
+    id: 'sources',
+    label: 'Official records: TED plans and expiring contracts',
+  },
   { id: 'forecast', label: 'Forecaster: freeze forecasts (Y′)' },
   { id: 'validate', label: 'Validation against actual tenders (Y)' },
   { id: 'locate', label: 'Locate projects on the map' },
