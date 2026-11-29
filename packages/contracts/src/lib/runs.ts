@@ -128,8 +128,11 @@ export const ForecastSchema = z.object({
   signalDate: isoDate,
   /** Median delay from X to Y for this kind of event. */
   baseDelayDays: z.number().int(),
-  /** `historical`: from past cases; `expert`: the milestone table fallback. */
-  delaySource: z.enum(['historical', 'expert']),
+  /**
+   * `stated`: the source names when it happens; `historical`: past cases;
+   * `expert`: the milestone table fallback.
+   */
+  delaySource: z.enum(['stated', 'historical', 'expert']),
   /** Past cases behind the delay (0 for the expert table). */
   sample: z.number().int(),
   adjustments: z.array(AdjustmentSchema),
@@ -152,6 +155,7 @@ export const VerdictSchema = z.enum([
   'late',
   'no_match',
   'before_c',
+  'not_due',
 ]);
 export type Verdict = z.infer<typeof VerdictSchema>;
 
@@ -175,7 +179,8 @@ export const ValidationSchema = z.object({
   /**
    * hit: y in [from, to]; early/late: matched outside it; no_match: none
    * found; before_c: the whole interval ended before C, so the tender would
-   * already have been public at C (not searched).
+   * already have been public at C (not searched); not_due: the interval
+   * starts after the day of the check, so it cannot be judged yet.
    */
   verdict: VerdictSchema,
   notice: NoticeSchema.nullable(),

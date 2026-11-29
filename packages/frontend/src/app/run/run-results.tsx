@@ -21,6 +21,7 @@ const VERDICT_TONE: Record<Verdict, string> = {
   late: 'bg-amber-400/15 text-amber-300',
   no_match: 'bg-muted text-muted-foreground',
   before_c: 'bg-muted text-muted-foreground',
+  not_due: 'bg-sky-400/15 text-sky-300',
 };
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
@@ -125,9 +126,11 @@ function ForecastBlock({
       </p>
       <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">
         {forecast.signalDate} + {forecast.baseDelayDays} d (
-        {forecast.delaySource === 'historical'
-          ? `historical median, n=${forecast.sample}`
-          : 'expert median'}
+        {forecast.delaySource === 'stated'
+          ? 'date stated in the source'
+          : forecast.delaySource === 'historical'
+            ? `historical median, n=${forecast.sample}`
+            : 'expert median'}
         )
         {forecast.adjustments.map((a) => (
           <span key={a.factor}>

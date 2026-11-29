@@ -25,6 +25,7 @@ const VERDICT: Record<Verdict, string> = {
   late: '🟡 Late',
   no_match: '— No match',
   before_c: '— Due before C',
+  not_due: '⏳ Not due yet',
 };
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -37,9 +38,11 @@ function formula(f: Forecast): string {
     )
     .join('');
   const basis =
-    f.delaySource === 'historical'
-      ? `historical median, n=${f.sample}`
-      : 'expert median';
+    f.delaySource === 'stated'
+      ? 'date stated in the source'
+      : f.delaySource === 'historical'
+        ? `historical median, n=${f.sample}`
+        : 'expert median';
   return `${f.signalDate} + ${f.baseDelayDays} d (${basis})${adjustments} = **${f.date}**`;
 }
 
@@ -108,7 +111,7 @@ function render(report: RunReport): string {
     `|---|---|---|---|---|---|`,
     `| CPV ${input.cpvPrefix} · ${cpvDivisionName(input.cpvPrefix) ?? ''} | ${input.domain || '—'} | ${input.countries.map(countryName).join(', ')} | ${input.asOf} | ${report.startedAt.replace('T', ' ').slice(0, 16)} UTC | $${report.costUsd.toFixed(4)} |`,
     '',
-    `**Pipeline:** ${report.hypotheses.length} hypotheses → ${report.research.length} researched → ${report.research.filter((r) => r.kept).length} kept → ${keptSignals} signals X → ${report.forecasts.length} forecasts Y′ (frozen) → ${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} due before C.`,
+    `**Pipeline:** ${report.hypotheses.length} hypotheses → ${report.research.length} researched → ${report.research.filter((r) => r.kept).length} kept → ${keptSignals} signals X → ${report.forecasts.length} forecasts Y′ (frozen) → ${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} due before C · ${count('not_due')} not due yet.`,
     '',
     'Rules: signals X are published before C (checked by code against the source); forecasts are saved before any tender after C is read; Y is the first public notice of the matching project (TED or the dataset) after C.',
     '',

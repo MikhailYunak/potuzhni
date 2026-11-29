@@ -142,6 +142,20 @@ export async function validateForecast(
       costUsd: 0,
     };
   }
+  const today = new Date().toISOString().slice(0, 10);
+  if (forecast.from > today) {
+    return {
+      validation: {
+        forecastId: forecast.id,
+        verdict: 'not_due',
+        notice: null,
+        errorDays: null,
+        reason: `The forecast interval starts on ${forecast.from}, after today (${today}): it cannot be checked yet.`,
+        ts: now(),
+      },
+      costUsd: 0,
+    };
+  }
   let tedNote = '';
   const ted = await searchTedTenders({
     countries: scope.countries,

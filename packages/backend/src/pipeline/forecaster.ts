@@ -16,7 +16,7 @@ import {
 } from '../config/milestones.js';
 import { historicalDelay } from './history.js';
 import { sphereName } from './sphere.js';
-import { addDays, clamp, now } from './util.js';
+import { addDays, clamp, daysBetween, now } from './util.js';
 
 // 3 · Forecaster: from a confirmed signal X to a predicted tender Y′.
 // The model names the buyer, the tender, its CPV, the kind of event and the
@@ -39,6 +39,22 @@ const PlanSchema = z.object({
   kind: z
     .enum(MILESTONE_KINDS)
     .describe('The kind of event X, to pick the historical delay.'),
+  stated: z
+    .object({
+      date: z
+        .string()
+        .describe(
+          'YYYY-MM-DD when the TENDER is expected, derived from a time the source states (e.g. "procurement in 2028" → 2028-06-30; "construction starts autumn 2026" → about 3 months earlier, 2026-07-01). Empty if the source states no time.',
+        ),
+      text: z
+        .string()
+        .describe(
+          'The words of the source that state the time. Empty if none.',
+        ),
+    })
+    .describe(
+      'A time for the tender stated in the signal or research, if any.',
+    ),
   adjustments: z
     .array(
       z.object({
@@ -76,7 +92,7 @@ export async function forecastSignal(
     instructions: `You are the Forecaster of POTUZHNI. From a dated public event X you predict the public tender Y it leads to.
 Identify the purchasing organisation in the causal chain, the tender's products and CPV codes, and the kind of event X. The delay comes from this table of median delays X → tender:
 ${table}
-Add adjustments only for project conditions the signal confirms (financing secured, permit granted, construction-ready land, a stated deadline or start date); each moves the date by days. Use only information available before ${input.asOf}.`,
+If the source states when the purchase, construction or tender will happen, give it in the stated field: it overrides the typical delay. Otherwise add adjustments only for project conditions the signal confirms (financing secured, permit granted, construction-ready land); each moves the date by days. Use only information available before ${input.asOf}.`,
     prompt: [
       `Sphere: CPV ${input.cpvPrefix} · ${sphereName(input.cpvPrefix)}${input.domain ? ` · domain: ${input.domain}` : ''}`,
       `Hypothesis: ${hypothesis.event}`,
@@ -95,6 +111,12 @@ Add adjustments only for project conditions the signal confirms (financing secur
 
   const plan = result.output;
   const milestone = MILESTONES[plan.kind];
+  const stated =
+    /^\d{4}-\d{2}-\d{2}$/.test(plan.stated.date) &&
+    plan.stated.date > signal.date &&
+    plan.stated.text.trim()
+      ? plan.stated
+      : null;
   // Past cases before C when there are enough, else the expert table.
   const history = await historicalDelay(plan.kind, input);
   const base = history?.medianDays ?? milestone.medianDays;
@@ -112,7 +134,8 @@ Add adjustments only for project conditions the signal confirms (financing secur
     -cap,
     cap,
   );
-  const date = addDays(signal.date, base + total);
+  // A time the source states wins over any typical delay.
+  const date = stated ? stated.date : addDays(signal.date, base + total);
 
   const forecast: Forecast = {
     id: `${signal.id}-y`,
@@ -130,10 +153,10 @@ Add adjustments only for project conditions the signal confirms (financing secur
       .slice(0, 3),
     kind: plan.kind,
     signalDate: signal.date,
-    baseDelayDays: base,
-    delaySource: history ? 'historical' : 'expert',
-    sample: history?.sample ?? 0,
-    adjustments,
+    baseDelayDays: stated ? daysBetween(signal.date, stated.date) : base,
+    delaySource: stated ? 'stated' : history ? 'historical' : 'expert',
+    sample: stated ? 0 : (history?.sample ?? 0),
+    adjustments: stated ? [] : adjustments,
     date,
     from: addDays(date, -spread),
     to: addDays(date, spread),
@@ -142,10 +165,12 @@ Add adjustments only for project conditions the signal confirms (financing secur
       Math.round(
         clamp(plan.confidence, 0, 1) *
           research.confidence *
-          (history ? 1 : EXPERT_CONFIDENCE_FACTOR) *
+          (stated || history ? 1 : EXPERT_CONFIDENCE_FACTOR) *
           100,
       ) / 100,
-    why: `${milestone.label}: ${signal.date} + ${base} days (${basis})${adjustments.map((a) => ` ${a.days >= 0 ? '+' : '−'} ${Math.abs(a.days)} (${a.factor})`).join('')} = ${date}. ${plan.why}`,
+    why: stated
+      ? `${milestone.label}: the source states “${stated.text.trim()}” → tender ${date}. ${plan.why}`
+      : `${milestone.label}: ${signal.date} + ${base} days (${basis})${adjustments.map((a) => ` ${a.days >= 0 ? '+' : '−'} ${Math.abs(a.days)} (${a.factor})`).join('')} = ${date}. ${plan.why}`,
     ts: now(),
   };
   return { forecast, costUsd: costOf(result) };
