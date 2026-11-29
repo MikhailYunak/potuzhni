@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @nx-target-name: serve
-import 'dotenv/config';
+import './config/env.js';
 import cors from 'cors';
 import express from 'express';
 import { productsRouter } from './routes/products.js';
