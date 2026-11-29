@@ -1,0 +1,246 @@
+import type {
+  Forecast,
+  Hypothesis,
+  Research,
+  RunInput,
+  RunReport,
+  RunStep,
+  RunUpdate,
+  StepStatus,
+  StepUpdate,
+  Validation,
+} from '@org/contracts';
+import { config } from '../config/config.js';
+import { tendersAfter } from '../dataset/tenders-after.js';
+import { forecastSignal } from './forecaster.js';
+import { generateHypotheses } from './generator.js';
+import { researchHypothesis, SearchBudget } from './researcher.js';
+import { saveReport } from './store.js';
+import { errorText, mapPool, newId, now } from './util.js';
+import { validateForecast } from './validator.js';
+
+// The pipeline (docs/plan.md): Generator → Researcher → Forecaster →
+// (freeze) → Validation → report. A plain state machine: code decides what
+// runs next, agents only fill in their step. Every record goes to the emitter
+// as soon as it exists and the report is saved after every step.
+
+export interface RunEmitter {
+  run(update: RunUpdate): void;
+  step(update: StepUpdate): void;
+  hypothesis(record: Hypothesis): void;
+  research(record: Research): void;
+  forecast(record: Forecast): void;
+  validation(record: Validation): void;
+}
+
+export function newRunId(): string {
+  return newId('run');
+}
+
+export async function runPipeline(
+  input: RunInput,
+  emit: RunEmitter,
+  runId = newRunId(),
+): Promise<RunReport> {
+  const report: RunReport = {
+    runId,
+    status: 'running',
+    input,
+    startedAt: now(),
+    finishedAt: null,
+    hypotheses: [],
+    research: [],
+    forecasts: [],
+    validations: [],
+    costUsd: 0,
+    error: null,
+  };
+  let current: RunStep = 'generate';
+
+  const spend = (usd: number) => {
+    report.costUsd = Math.round((report.costUsd + usd) * 1e6) / 1e6;
+  };
+  const runUpdate = () =>
+    emit.run({
+      runId,
+      status: report.status,
+      costUsd: report.costUsd,
+      error: report.error,
+    });
+  const step = (name: RunStep, status: StepStatus, message: string) => {
+    current = name;
+    emit.step({ step: name, status, message, ts: now() });
+  };
+
+  runUpdate();
+  await saveReport(report);
+
+  try {
+    // 1 · Generator
+    step(
+      'generate',
+      'running',
+      `Writing ${config.limits.hypotheses} hypotheses…`,
+    );
+    const generated = await generateHypotheses(input);
+    spend(generated.costUsd);
+    report.hypotheses = generated.hypotheses;
+    for (const h of report.hypotheses) emit.hypothesis(h);
+    step('generate', 'done', `${report.hypotheses.length} hypotheses`);
+    await saveReport(report);
+    runUpdate();
+
+    // 2 · Researcher: the most promising hypotheses, in parallel
+    const chosen = [...report.hypotheses]
+      .sort((a, b) => b.prior - a.prior)
+      .slice(0, config.limits.researched);
+    const budget = new SearchBudget(config.limits.searchesPerRun);
+    let done = 0;
+    step(
+      'research',
+      'running',
+      `Searching the web before ${input.asOf} for ${chosen.length} hypotheses…`,
+    );
+    await mapPool(chosen, config.limits.concurrency, async (h) => {
+      let record: Research;
+      try {
+        const result = await researchHypothesis(h, input, budget, (message) =>
+          step('research', 'running', `${done}/${chosen.length} · ${message}`),
+        );
+        spend(result.costUsd);
+        record = result.research;
+      } catch (error) {
+        record = {
+          hypothesisId: h.id,
+          confidence: 0,
+          kept: false,
+          reason: `Research failed: ${errorText(error)}`,
+          signals: [],
+          searches: 0,
+          dropped: 0,
+          ts: now(),
+        };
+      }
+      done += 1;
+      report.research.push(record);
+      emit.research(record);
+      step(
+        'research',
+        'running',
+        `${done}/${chosen.length} hypotheses researched`,
+      );
+    });
+    const kept = report.research.filter((r) => r.kept);
+    const searches = report.research.reduce((n, r) => n + r.searches, 0);
+    step(
+      'research',
+      'done',
+      `${kept.length} of ${chosen.length} kept · ${kept.reduce((n, r) => n + r.signals.length, 0)} signals X · ${searches} searches`,
+    );
+    await saveReport(report);
+    runUpdate();
+
+    if (!kept.length) {
+      step('forecast', 'skipped', 'No hypothesis reached the threshold');
+      step('validate', 'skipped', 'Nothing to validate');
+    } else {
+      // 3 · Forecaster, then freeze Y′ before any tender after C is read
+      const jobs = kept.flatMap((r) =>
+        r.signals.map((signal) => ({ signal, research: r })),
+      );
+      step('forecast', 'running', `Forecasting ${jobs.length} tenders Y′…`);
+      await mapPool(
+        jobs,
+        config.limits.concurrency,
+        async ({ signal, research }) => {
+          const hypothesis = report.hypotheses.find(
+            (h) => h.id === research.hypothesisId,
+          );
+          if (!hypothesis) return;
+          try {
+            const result = await forecastSignal(
+              signal,
+              hypothesis,
+              research,
+              input,
+            );
+            spend(result.costUsd);
+            report.forecasts.push(result.forecast);
+            emit.forecast(result.forecast);
+          } catch (error) {
+            step('forecast', 'running', `${signal.id}: ${errorText(error)}`);
+          }
+        },
+      );
+      await saveReport(report);
+      step(
+        'forecast',
+        'done',
+        `${report.forecasts.length} forecasts frozen at ${now().slice(11, 19)} UTC`,
+      );
+      runUpdate();
+
+      // 4 · Validation against real tenders Y published after C
+      step(
+        'validate',
+        'running',
+        `Reading tenders published after ${input.asOf}…`,
+      );
+      const notices = await tendersAfter(input.asOf, input.countries);
+      const signals = new Map(
+        report.research.flatMap((r) => r.signals).map((s) => [s.id, s]),
+      );
+      step(
+        'validate',
+        'running',
+        `Matching ${report.forecasts.length} forecasts against ${notices.length} tenders…`,
+      );
+      await mapPool(report.forecasts, config.limits.concurrency, async (f) => {
+        let record: Validation;
+        try {
+          const result = await validateForecast(
+            f,
+            signals.get(f.signalId),
+            notices,
+          );
+          spend(result.costUsd);
+          record = result.validation;
+        } catch (error) {
+          record = {
+            forecastId: f.id,
+            verdict: 'no_match',
+            notice: null,
+            errorDays: null,
+            reason: `Validation failed: ${errorText(error)}`,
+            ts: now(),
+          };
+        }
+        report.validations.push(record);
+        emit.validation(record);
+      });
+      const count = (v: string) =>
+        report.validations.filter((x) => x.verdict === v).length;
+      step(
+        'validate',
+        'done',
+        `${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match`,
+      );
+    }
+
+    // 5 · Report
+    report.status = 'finished';
+    report.finishedAt = now();
+    await saveReport(report);
+    step('report', 'done', `Saved ${runId} · $${report.costUsd.toFixed(4)}`);
+    runUpdate();
+    return report;
+  } catch (error) {
+    report.status = 'failed';
+    report.error = errorText(error);
+    report.finishedAt = now();
+    step(current, 'failed', report.error);
+    await saveReport(report).catch(() => {});
+    runUpdate();
+    return report;
+  }
+}
