@@ -20,6 +20,25 @@ function searchCountries(forecast: Forecast, input: RunInput): string[] {
   return forecast.place?.country ? [forecast.place.country] : [];
 }
 
+/** Splits at commas outside brackets: "Ireland (Middleton, Cork), IE" → 2 parts. */
+function topLevelParts(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of text) {
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) {
+      parts.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  parts.push(current.trim());
+  return parts.filter(Boolean);
+}
+
 const REGION_KINDS = new Set([
   'state',
   'region',
@@ -57,18 +76,32 @@ function candidates(
 ): Candidate[] {
   const list: Candidate[] = [];
   const place = forecast.place;
-  if (place?.address && place.city) {
+  const city = place?.city?.trim() ?? '';
+  const region = place?.region?.trim();
+  const withRegion = (name: string) => (region ? `${name}, ${region}` : name);
+  if (place?.address && city) {
     list.push({
-      query: `${place.address}, ${place.city}`,
+      query: `${place.address}, ${withRegion(city)}`,
       precision: 'address',
     });
   }
-  for (const city of variants(place?.city ?? '')) {
-    list.push({ query: city, precision: 'city' });
+  // A name with its region first: there are many Middletons.
+  if (city && region) list.push({ query: withRegion(city), precision: 'city' });
+  const signalPlace = signal?.place ?? '';
+  // Older forecasts have no region: the signal's wording may give it,
+  // e.g. "Ireland (Middleton, Cork)" → "Middleton, Cork".
+  if (city) {
+    for (const v of variants(signalPlace)) {
+      if (v !== city && v.toLowerCase().includes(city.toLowerCase())) {
+        list.push({ query: v, precision: 'city' });
+      }
+    }
+  }
+  for (const v of variants(city)) {
+    list.push({ query: v, precision: 'city' });
   }
   // The signal's place: "Tampere–Orivesi, Pirkanmaa" → its parts.
-  const parts = (signal?.place ?? '').split(',').map((p) => p.trim());
-  parts.forEach((part, i) => {
+  topLevelParts(signalPlace).forEach((part, i) => {
     for (const v of variants(part)) {
       list.push({ query: v, precision: i === 0 ? 'city' : 'region' });
     }

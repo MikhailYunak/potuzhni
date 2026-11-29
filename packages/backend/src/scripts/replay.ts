@@ -11,7 +11,7 @@ import { config } from '../config/config.js';
 import { tendersAfter } from '../dataset/tenders-after.js';
 import { forecastSignal } from '../pipeline/forecaster.js';
 import { loadReport, saveReport } from '../pipeline/store.js';
-import { mapPool, withRetry } from '../pipeline/util.js';
+import { errorText, mapPool, withRetry } from '../pipeline/util.js';
 import { validateForecast } from '../pipeline/validator.js';
 
 const { values, positionals } = parseArgs({
@@ -39,16 +39,29 @@ const print = (f: Forecast, v: Validation) => {
   );
 };
 
-const validate = async (f: Forecast) => {
-  const v = await withRetry(() =>
-    validateForecast(f, signals.get(f.signalId), notices, {
-      countries: input.countries,
-      from: input.asOf,
-    }),
-  );
-  cost += v.costUsd;
-  print(f, v.validation);
-  return v.validation;
+const validate = async (f: Forecast): Promise<Validation> => {
+  let validation: Validation;
+  try {
+    const v = await withRetry(() =>
+      validateForecast(f, signals.get(f.signalId), notices, {
+        countries: input.countries,
+        from: input.asOf,
+      }),
+    );
+    cost += v.costUsd;
+    validation = v.validation;
+  } catch (error) {
+    validation = {
+      forecastId: f.id,
+      verdict: 'no_match',
+      notice: null,
+      errorDays: null,
+      reason: `Validation failed: ${errorText(error)}`,
+      ts: new Date().toISOString(),
+    };
+  }
+  print(f, validation);
+  return validation;
 };
 
 if (values.frozen) {

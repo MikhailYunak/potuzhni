@@ -4,8 +4,9 @@ Full reports, one per run, written by `pnpm nx run backend:export -- <runId>`.
 Each shows the whole chain: hypothesis → dated signal X (quote + link) →
 frozen forecast Y′ (formula) → real tender Y after C.
 
-Every run: Finland, as-of date C = 2026-05-01, Haiku 5.5 for every agent, 20
+Every run: as-of date C = 2026-05-01, Haiku 5.5 for every agent, 20
 hypotheses of which 8 researched, 16 web searches, $0.02–0.03 per run.
+Finland unless the table says otherwise.
 
 | Run | Sphere | Hypotheses → kept | Forecasts | Hit | Early | Late | No match |
 |---|---|---|---|---|---|---|---|
@@ -13,6 +14,7 @@ hypotheses of which 8 researched, 16 web searches, $0.02–0.03 per run.
 | [run-mx1gpgry-487c](run-mx1gpgry-487c.md) | 45 Construction work | 20 → 6 | 11 | 2 | 1 | 0 | 8 |
 | [run-mx1h04l4-ec44](run-mx1h04l4-ec44.md) | 33 Medical equipment | 20 → 3 | 4 | 0 | 0 | 0 | 4 |
 | [run-mx1hrygd-1638](run-mx1hrygd-1638.md) | 45 Construction work | 20 → 4 | 6 | 1* | 0 | 0 | 5 |
+| [run-mx1jth0p-4e3a](run-mx1jth0p-4e3a.md) | 45 Construction work, **whole world** | 20 → 5 | 10 | 0 | 0 | 0 | 5 (+3 no tender source, 2 not due) |
 
 \* weak match, see the Kuopio case below.
 
@@ -28,6 +30,14 @@ construction-type spheres, where a decision leads to a works tender, suit the
 method best.
 run-mx1hrygd-1638 was started from the web UI (screenshots below) with the
 current code, including forecasts from dates stated in the source.
+run-mx1jth0p-4e3a searched the whole world: Google without a country found
+signals mostly in the US, Ireland, the UK, Spain and Portugal. Three US
+projects cannot be checked (TED covers the EU/EEA, Switzerland and the UK),
+two are not due yet, and the five European ones found no matching tender;
+three of those name a whole country's programme rather than one buyer.
+Worldwide runs are good for discovery; checking needs a tender source for
+the country. One validation was re-run on the frozen forecasts after it hit
+the judge's output limit.
 
 ## Proven cases
 
@@ -65,6 +75,8 @@ Notes:
 | Live run | Finished run | Run report | Map |
 |---|---|---|---|
 | ![Live run](../screenshots/1-live-run.png) | ![Finished run](../screenshots/2-run-finished.png) | ![Run report](../screenshots/3-report.png) | ![Map](../screenshots/4-map.png) |
+
+![Worldwide run](../screenshots/5-world-map.png)
 
 1. The run streams step by step (AI SDK UI message stream): the Generator's
    hypotheses appear first, then each researched one with its verdict.

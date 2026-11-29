@@ -139,6 +139,8 @@ export const ForecastSchema = z.object({
       city: z.string(),
       /** Street address, site or district, when the source names one. */
       address: z.string().nullable(),
+      /** State, county or province, to tell same-named places apart. */
+      region: z.string().nullable().default(null),
       /** ISO-2 country code. */
       country: z.string().nullable().default(null),
     })

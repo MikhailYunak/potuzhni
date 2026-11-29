@@ -236,7 +236,7 @@ export async function validateForecast(
       ),
     ].join('\n'),
     output: Output.object({ schema: JudgeSchema }),
-    maxOutputTokens: 600,
+    maxOutputTokens: 1500,
   });
 
   // Code, not the judge's wording, decides: a match needs both answers yes.

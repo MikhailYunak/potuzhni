@@ -48,6 +48,11 @@ const PlanSchema = z.object({
         .describe(
           'The street address, site or district the source names (e.g. "Pappilanmäki"), else "".',
         ),
+      region: z
+        .string()
+        .describe(
+          'The state, county or province of that city (e.g. "County Cork", "California", "Päijät-Häme"), else "".',
+        ),
       country: z
         .string()
         .describe('ISO 3166 two-letter code of the country, e.g. "FI".'),
@@ -172,6 +177,7 @@ If the source states when the purchase, construction or tender will happen, give
       ? {
           city: plan.place.city.trim(),
           address: plan.place.address.trim() || null,
+          region: plan.place.region.trim() || null,
           country: /^[A-Za-z]{2}$/.test(plan.place.country.trim())
             ? plan.place.country.trim().toUpperCase()
             : null,
