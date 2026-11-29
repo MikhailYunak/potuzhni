@@ -9,7 +9,7 @@ import {
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { costOf, getModel } from '../ai/model.js';
-import { tedCountries, type TedRecord, tedRecords } from '../search/ted.js';
+import { type TedRecord, tedCountries, tedRecords } from '../search/ted.js';
 import { sphereName } from './sphere.js';
 import { addMonths, clamp, countryName, now } from './util.js';
 
@@ -60,25 +60,25 @@ export async function collectOfficialRecords(
   const C = input.asOf;
   const base = scope(input);
   const plans = await tedRecords(
-    [
+    `${[
       ...base,
       'notice-type IN (pin-only pin-buyer pin-rtl pin-tran)',
       `publication-date>=${tedDate(addMonths(C, -12))}`,
       `publication-date<${tedDate(C)}`,
-    ].join(' AND ') + ' SORT BY publication-date DESC',
+    ].join(' AND ')} SORT BY publication-date DESC`,
     MAX_RECORDS,
   );
   // A works contract (CPV 45) that ends is not bought again.
   const recurring = !input.cpvPrefix.startsWith('45');
   const contractEnds = recurring
     ? await tedRecords(
-        [
+        `${[
           ...base,
           'notice-type IN (can-standard can-social can-desg)',
           `publication-date<${tedDate(C)}`,
           `contract-duration-end-date-lot>=${tedDate(C)}`,
           `contract-duration-end-date-lot<=${tedDate(addMonths(C, 12))}`,
-        ].join(' AND ') + ' SORT BY publication-date DESC',
+        ].join(' AND ')} SORT BY publication-date DESC`,
         MAX_RECORDS,
       )
     : [];

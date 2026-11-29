@@ -26,8 +26,8 @@ import {
 } from '@/lib/favorites-api';
 import { resultPoints } from '@/lib/runs/result-points';
 import { fetchRunReport } from '@/lib/runs/runs-api';
-import { DeepAnalysisPanel } from './deep-analysis-panel';
 import { type MapFocus, TenderMap } from '../map/tender-map';
+import { DeepAnalysisPanel } from './deep-analysis-panel';
 import { Eyebrow, RunResults } from './run-results';
 
 function Centered({ children }: { children: ReactNode }) {

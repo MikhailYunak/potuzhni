@@ -1,7 +1,7 @@
 import {
   describeArea,
-  onlyCountries,
   type Hypothesis,
+  onlyCountries,
   type RunInput,
 } from '@org/contracts';
 import { generateText, Output } from 'ai';

@@ -7,7 +7,16 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/dist", "!**/.nx", "!**/node_modules"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/.nx",
+      "!**/node_modules",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml",
+      "!.mcp.json"
+    ]
   },
   "formatter": {
     "enabled": true,

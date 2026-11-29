@@ -1,7 +1,7 @@
 import {
   describeArea,
-  onlyCountries,
   type Hypothesis,
+  onlyCountries,
   type Research,
   type RunInput,
   type Signal,

@@ -17,9 +17,9 @@ import {
   type Validation,
   type Verdict,
 } from '@org/contracts';
+import { workspaceRoot } from '../paths.js';
 import { loadReport } from '../pipeline/store.js';
 import { countryName } from '../pipeline/util.js';
-import { workspaceRoot } from '../paths.js';
 
 const VERDICT: Record<Verdict, string> = {
   hit: '✅ Hit',
