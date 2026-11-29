@@ -67,6 +67,13 @@
           "cwd": "packages/backend"
         }
       },
+      "export": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx --conditions=@org/source src/scripts/export-report.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "serve": {
         "continuous": true,
         "dependsOn": [
