@@ -115,7 +115,9 @@ export function RunPage() {
           <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
             <Fact label="Sphere">CPV {input.cpvPrefix}</Fact>
             <Fact label="Countries">
-              {input.countries.map(countryName).join(', ')}
+              {input.countries.length
+                ? input.countries.map(countryName).join(', ')
+                : 'Whole world'}
             </Fact>
             <Fact label="As-of date C">
               <span className="font-mono">{input.asOf}</span>

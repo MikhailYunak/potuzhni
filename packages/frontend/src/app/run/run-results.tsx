@@ -31,6 +31,7 @@ const VERDICT_TONE: Record<Verdict, string> = {
   no_match: 'bg-muted text-muted-foreground',
   before_c: 'bg-muted text-muted-foreground',
   not_due: 'bg-sky-400/15 text-sky-300',
+  no_coverage: 'bg-muted text-muted-foreground',
 };
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;

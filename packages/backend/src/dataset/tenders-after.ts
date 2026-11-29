@@ -36,7 +36,7 @@ export async function tendersAfter(
         FROM read_parquet(${notices})
         WHERE notice_type IN ('competition', 'prior_info')
           AND published_at::DATE >= DATE ${sqlString(from)}
-          AND country IN (${countries.map(sqlString).join(', ')})
+          ${countries.length ? `AND country IN (${countries.map(sqlString).join(', ')})` : ''}
       )
       SELECT arg_min(notice_ref, d) AS id, arg_min(notice_type, d) AS kind,
              arg_min(title, d) AS title,

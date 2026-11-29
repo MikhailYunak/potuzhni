@@ -1,4 +1,10 @@
-import type { Hypothesis, Research, RunInput, Signal } from '@org/contracts';
+import {
+  describeCountries,
+  type Hypothesis,
+  type Research,
+  type RunInput,
+  type Signal,
+} from '@org/contracts';
 import { isStepCount, Output, ToolLoopAgent, tool } from 'ai';
 import { z } from 'zod';
 import { costOf, getModel } from '../ai/model.js';
@@ -133,7 +139,7 @@ export async function researchHypothesis(
 
   const agent = new ToolLoopAgent({
     model: getModel('researcher'),
-    instructions: `You are the Researcher of POTUZHNI. You get a hypothesis: a kind of public event X that leads to a public tender. Find real, concrete instances of X in ${input.countries.map(countryName).join(', ')}.
+    instructions: `You are the Researcher of POTUZHNI. You get a hypothesis: a kind of public event X that leads to a public tender. Find real, concrete instances of X in ${describeCountries(input.countries, countryName)}.
 
 Rules:
 - Today is ${C} (date C). Only use sources published before ${C}; ignore anything about later events.

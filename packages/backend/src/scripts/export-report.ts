@@ -7,6 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   cpvDivisionName,
+  describeCountries,
   type Forecast,
   type Hypothesis,
   type MapPlace,
@@ -27,6 +28,7 @@ const VERDICT: Record<Verdict, string> = {
   no_match: '— No match',
   before_c: '— Due before C',
   not_due: '⏳ Not due yet',
+  no_coverage: '— No tender source for this country',
 };
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -119,9 +121,9 @@ function render(report: RunReport): string {
     '',
     `| Sphere | Domain | Countries | As-of date C | Started | Cost |`,
     `|---|---|---|---|---|---|`,
-    `| CPV ${input.cpvPrefix} · ${cpvDivisionName(input.cpvPrefix) ?? ''} | ${input.domain || '—'} | ${input.countries.map(countryName).join(', ')} | ${input.asOf} | ${report.startedAt.replace('T', ' ').slice(0, 16)} UTC | $${report.costUsd.toFixed(4)} |`,
+    `| CPV ${input.cpvPrefix} · ${cpvDivisionName(input.cpvPrefix) ?? ''} | ${input.domain || '—'} | ${describeCountries(input.countries, countryName)} | ${input.asOf} | ${report.startedAt.replace('T', ' ').slice(0, 16)} UTC | $${report.costUsd.toFixed(4)} |`,
     '',
-    `**Pipeline:** ${report.hypotheses.length} hypotheses → ${report.research.length} researched → ${report.research.filter((r) => r.kept).length} kept → ${keptSignals} signals X → ${report.forecasts.length} forecasts Y′ (frozen) → ${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} due before C · ${count('not_due')} not due yet.`,
+    `**Pipeline:** ${report.hypotheses.length} hypotheses → ${report.research.length} researched → ${report.research.filter((r) => r.kept).length} kept → ${keptSignals} signals X → ${report.forecasts.length} forecasts Y′ (frozen) → ${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} due before C · ${count('not_due')} not due yet · ${count('no_coverage')} without a tender source.`,
     '',
     'Rules: signals X are published before C (checked by code against the source); forecasts are saved before any tender after C is read; Y is the first public notice of the matching project (TED or the dataset) after C.',
     '',

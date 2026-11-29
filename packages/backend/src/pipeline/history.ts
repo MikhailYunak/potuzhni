@@ -128,7 +128,7 @@ async function pinToCallDelays(
       SELECT date_diff('day', pd, cd)::INTEGER AS lag
       FROM p JOIN k USING (t)
       WHERE cd > pd
-      ${countries ? `AND country IN (${countries.map(sqlString).join(', ')})` : ''}
+      ${countries?.length ? `AND country IN (${countries.map(sqlString).join(', ')})` : ''}
     `);
     return reader.getRowsJson().map((row) => Number(row[0]));
   } finally {
@@ -153,7 +153,9 @@ export async function historicalDelay(
   if (fromCases) return fromCases;
 
   if (kind === 'plan_published') {
-    const local = await pinToCallDelays(C, input.countries);
+    const local = input.countries.length
+      ? await pinToCallDelays(C, input.countries)
+      : [];
     const fromLocal = summarize(
       local,
       `${local.length} dataset procedures (PIN → call) before C in ${input.countries.join(', ')}`,

@@ -260,7 +260,7 @@ export async function runPipeline(
       step(
         'validate',
         'done',
-        `${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} before C · ${count('not_due')} not due`,
+        `${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} before C · ${count('not_due')} not due · ${count('no_coverage')} no coverage`,
       );
     }
 

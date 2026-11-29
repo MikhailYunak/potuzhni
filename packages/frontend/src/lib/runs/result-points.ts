@@ -30,6 +30,7 @@ export const VERDICT_COLORS: Record<Verdict | 'pending', string> = {
   no_match: '#9ca3af',
   before_c: '#6b7280',
   not_due: '#38bdf8',
+  no_coverage: '#6b7280',
   pending: '#a78bfa',
 };
 

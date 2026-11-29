@@ -14,6 +14,8 @@ export interface GeoHit {
   lon: number;
   /** OpenStreetMap's name for the place, shortened to its first parts. */
   label: string;
+  /** OpenStreetMap's kind of place: country, state, city, village, road… */
+  kind?: string;
 }
 
 // One request at a time, a little over a second apart.
@@ -54,26 +56,32 @@ export async function geocode(
     url.searchParams.set('countrycodes', countries.join(',').toLowerCase());
   }
 
-  const { value } = await cached(config.paths.geoCacheDir, url.href, () =>
-    throttled(async () => {
-      const response = await fetch(url, {
-        headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!response.ok) throw new Error(`Nominatim: HTTP ${response.status}`);
-      const rows = (await response.json()) as {
-        lat: string;
-        lon: string;
-        display_name: string;
-      }[];
-      const row = rows[0];
-      if (!row) return null;
-      return {
-        lat: Number(row.lat),
-        lon: Number(row.lon),
-        label: row.display_name.split(',').slice(0, 3).join(',').trim(),
-      };
-    }),
+  // v2: answers also carry the kind of place.
+  const { value } = await cached(
+    config.paths.geoCacheDir,
+    `${url.href}|v2`,
+    () =>
+      throttled(async () => {
+        const response = await fetch(url, {
+          headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!response.ok) throw new Error(`Nominatim: HTTP ${response.status}`);
+        const rows = (await response.json()) as {
+          lat: string;
+          lon: string;
+          display_name: string;
+          addresstype?: string;
+        }[];
+        const row = rows[0];
+        if (!row) return null;
+        return {
+          lat: Number(row.lat),
+          lon: Number(row.lon),
+          label: row.display_name.split(',').slice(0, 3).join(',').trim(),
+          kind: row.addresstype,
+        };
+      }),
   );
   return value;
 }

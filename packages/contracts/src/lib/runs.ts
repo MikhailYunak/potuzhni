@@ -17,13 +17,22 @@ export const RunInputSchema = z.object({
   cpvPrefix: z.string().regex(/^\d{2,8}$/, 'A CPV prefix has 2–8 digits'),
   /** Optional refinement inside the sphere, e.g. "insulation". */
   domain: z.string().trim().max(200).default(''),
+  /** ISO-2 codes; an empty list means the whole world. */
   countries: z
     .array(z.string().regex(/^[A-Z]{2}$/, 'Use a two-letter country code'))
-    .min(1, 'Pick at least one country'),
+    .default([]),
   /** C: only what was published before this day may be used. */
   asOf: isoDate,
 });
 export type RunInput = z.infer<typeof RunInputSchema>;
+
+/** "Finland, Sweden", or "the whole world" for an empty list. */
+export function describeCountries(
+  countries: readonly string[],
+  name: (code: string) => string,
+): string {
+  return countries.length ? countries.map(name).join(', ') : 'the whole world';
+}
 
 export const RunStepSchema = z.enum([
   'generate',
@@ -130,6 +139,8 @@ export const ForecastSchema = z.object({
       city: z.string(),
       /** Street address, site or district, when the source names one. */
       address: z.string().nullable(),
+      /** ISO-2 country code. */
+      country: z.string().nullable().default(null),
     })
     .nullable()
     .default(null),
@@ -167,6 +178,7 @@ export const VerdictSchema = z.enum([
   'no_match',
   'before_c',
   'not_due',
+  'no_coverage',
 ]);
 export type Verdict = z.infer<typeof VerdictSchema>;
 
@@ -193,7 +205,8 @@ export const ValidationSchema = z.object({
    * hit: y in [from, to]; early/late: matched outside it; no_match: none
    * found; before_c: the whole interval ended before C, so the tender would
    * already have been public at C (not searched); not_due: the interval
-   * starts after the day of the check, so it cannot be judged yet.
+   * starts after the day of the check, so it cannot be judged yet;
+   * no_coverage: the project is in a country no tender source covers.
    */
   verdict: VerdictSchema,
   notice: NoticeSchema.nullable(),

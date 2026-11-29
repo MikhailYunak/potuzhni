@@ -60,6 +60,11 @@ const ISO3: Record<string, string> = {
   UK: 'GBR',
 };
 
+/** Countries whose tenders TED publishes (EU, EEA, Switzerland, UK). */
+export function tedCovers(country: string): boolean {
+  return country.toUpperCase() in ISO3;
+}
+
 /** A quoted phrase without characters that break TED's query syntax. */
 const phrase = (value: string) =>
   `"${value
@@ -176,12 +181,15 @@ export interface TedLookup {
 export async function searchTedTenders(
   lookup: TedLookup,
 ): Promise<TenderNotice[]> {
+  // An empty list searches every country TED covers.
   const countries = lookup.countries.map((c) => ISO3[c]).filter(Boolean);
-  if (!countries.length) return [];
+  if (lookup.countries.length && !countries.length) return [];
   const base = [
-    countries.length === 1
-      ? `buyer-country=${countries[0]}`
-      : `buyer-country IN (${countries.join(' ')})`,
+    ...(countries.length === 1
+      ? [`buyer-country=${countries[0]}`]
+      : countries.length
+        ? [`buyer-country IN (${countries.join(' ')})`]
+        : []),
     TENDER_TYPES,
     `publication-date>=${tedDate(lookup.from)}`,
   ];

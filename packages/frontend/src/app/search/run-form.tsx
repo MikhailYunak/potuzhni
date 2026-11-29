@@ -25,9 +25,6 @@ export function validateRunInput(input: RunInput): FormErrors {
   if (!/^\d{2,8}$/.test(input.cpvPrefix)) {
     errors.cpvPrefix = 'Pick the sphere to search in.';
   }
-  if (input.countries.length === 0) {
-    errors.countries = 'Pick at least one country.';
-  }
   if (!isDate(input.asOf)) errors.asOf = 'Set the as-of date C.';
   else if (input.asOf > today()) errors.asOf = 'C cannot be in the future.';
   return errors;
@@ -44,6 +41,23 @@ const SPHERE_OPTIONS: Option[] = Object.entries(CPV_DIVISIONS)
 
 const sphereLabel = (code: string) =>
   CPV_DIVISIONS[code] ? `${code} · ${CPV_DIVISIONS[code]}` : `CPV ${code}`;
+
+// "Whole world" is an empty country list in the run input.
+const WORLD = 'WORLD';
+const WORLD_OPTION: Option = {
+  value: WORLD,
+  label: 'Whole world',
+  group: 'Scope',
+};
+
+/** Whole world and countries exclude each other: the newest pick wins. */
+function toCountries(before: string[], picked: string[]): string[] {
+  const added = picked.filter(
+    (c) => !before.includes(c) && !(before.length === 0 && c === WORLD),
+  );
+  if (added.includes(WORLD)) return [];
+  return picked.filter((c) => c !== WORLD);
+}
 
 const cpvFromSearch = (search: string) =>
   /^\d{2,8}$/.test(search) ? search : null;
@@ -172,16 +186,29 @@ export function RunForm({
             />
           </Field>
 
-          <Field id="countries" label="Countries" error={errors.countries}>
+          <Field
+            id="countries"
+            label="Countries"
+            hint={
+              value.countries.length
+                ? undefined
+                : 'Signals from anywhere; real tenders are checked in the EU/EEA, Switzerland and the UK (TED).'
+            }
+            error={errors.countries}
+          >
             <MultiSelect
               id="countries"
-              options={countryOptions}
-              value={value.countries}
-              onChange={(countries) => set({ countries })}
+              options={[WORLD_OPTION, ...countryOptions]}
+              value={value.countries.length ? value.countries : [WORLD]}
+              onChange={(picked) =>
+                set({ countries: toCountries(value.countries, picked) })
+              }
               placeholder="Choose countries"
-              searchPlaceholder="Finland or FI…"
+              searchPlaceholder="Whole world, Finland or FI…"
               emptyText="No country match."
-              chipLabel={countryName}
+              chipLabel={(code) =>
+                code === WORLD ? 'Whole world' : countryName(code)
+              }
               disabled={busy}
               invalid={Boolean(errors.countries)}
             />

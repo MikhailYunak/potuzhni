@@ -23,4 +23,5 @@ export const VERDICT_LABELS: Record<Verdict, string> = {
   no_match: 'No match',
   before_c: 'Due before C',
   not_due: 'Not due yet',
+  no_coverage: 'No tender source',
 };

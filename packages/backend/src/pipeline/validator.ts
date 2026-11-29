@@ -3,7 +3,7 @@ import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { costOf, getModel } from '../ai/model.js';
 import type { TenderNotice } from '../dataset/tenders-after.js';
-import { searchTedTenders } from '../search/ted.js';
+import { searchTedTenders, tedCovers } from '../search/ted.js';
 import { daysBetween, errorText, now } from './util.js';
 
 // 4 · Validation: find the real tender Y (published after C) that matches a
@@ -166,9 +166,29 @@ export async function validateForecast(
       costUsd: 0,
     };
   }
+  // Worldwide runs: a project outside TED's countries cannot be checked.
+  const country = forecast.place?.country ?? null;
+  if (!scope.countries.length && country && !tedCovers(country)) {
+    return {
+      validation: {
+        forecastId: forecast.id,
+        verdict: 'no_coverage',
+        notice: null,
+        errorDays: null,
+        reason: `The project is in ${country}; the tender sources (TED and the dataset) cover only EU/EEA countries, Switzerland and the UK.`,
+        ts: now(),
+      },
+      costUsd: 0,
+    };
+  }
+  const countries = scope.countries.length
+    ? scope.countries
+    : country
+      ? [country]
+      : [];
   let tedNote = '';
   const ted = await searchTedTenders({
-    countries: scope.countries,
+    countries,
     from: scope.from,
     buyer: forecast.buyer,
     keywords: forecast.keywords,

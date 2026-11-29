@@ -14,6 +14,20 @@ import { countryName, now } from './util.js';
 // buyer city); OpenStreetMap turns them into coordinates. The most specific
 // name that is found wins, and its level is kept as the point's precision.
 
+/** The countries to geocode in: the run's, or the project's in a worldwide run. */
+function searchCountries(forecast: Forecast, input: RunInput): string[] {
+  if (input.countries.length) return input.countries;
+  return forecast.place?.country ? [forecast.place.country] : [];
+}
+
+const REGION_KINDS = new Set([
+  'state',
+  'region',
+  'province',
+  'county',
+  'state_district',
+]);
+
 interface Candidate {
   query: string;
   precision: GeoPrecision;
@@ -62,12 +76,12 @@ function candidates(
   if (validation?.notice?.city) {
     list.push({ query: validation.notice.city, precision: 'city' });
   }
-  for (const country of input.countries) {
+  for (const country of searchCountries(forecast, input)) {
     list.push({ query: countryName(country), precision: 'country' });
   }
   // A country name is never more exact than the country.
   const countryNames = new Set(
-    input.countries.map((c) => countryName(c).toLowerCase()),
+    searchCountries(forecast, input).map((c) => countryName(c).toLowerCase()),
   );
   for (const c of list) {
     if (countryNames.has(c.query.toLowerCase())) c.precision = 'country';
@@ -89,15 +103,22 @@ export async function locateForecast(
   input: RunInput,
 ): Promise<MapPlace | null> {
   for (const c of candidates(forecast, signal, validation, input)) {
-    const hit = await geocode(c.query, input.countries);
+    const hit = await geocode(c.query, searchCountries(forecast, input));
     if (hit) {
+      // OpenStreetMap knows when a name is a whole country or region.
+      const precision: GeoPrecision =
+        hit.kind === 'country'
+          ? 'country'
+          : hit.kind && REGION_KINDS.has(hit.kind) && c.precision !== 'country'
+            ? 'region'
+            : c.precision;
       return {
         forecastId: forecast.id,
         query: c.query,
         label: hit.label,
         lat: hit.lat,
         lon: hit.lon,
-        precision: c.precision,
+        precision,
         ts: now(),
       };
     }
