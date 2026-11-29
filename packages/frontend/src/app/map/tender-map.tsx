@@ -27,6 +27,7 @@ const MAP_STYLE =
 const EUROPE = { longitude: 15, latitude: 58, zoom: 3.6 };
 const MAP_SURFACE = '#0e0e0e';
 const SELECTED_RING = '#ece6f5';
+const FOCUS_RING = '#a78bfa';
 const HIT_LAYER = 'forecast-hit';
 
 const verdictOf = (p: ResultPoint) => p.validation?.verdict ?? 'pending';
@@ -49,6 +50,12 @@ interface HoverState {
   y: number;
 }
 
+/** Forecasts to frame on the map; a new `at` frames them again. */
+export interface MapFocus {
+  ids: string[];
+  at: number;
+}
+
 interface TenderMapProps {
   points: ResultPoint[];
   /** The selected forecast: its sidebar is open and the map flies to it. */
@@ -56,6 +63,8 @@ interface TenderMapProps {
   onSelect: (forecastId: string | null) => void;
   /** Controls shown at the top left, before the legend (e.g. New search). */
   actions?: ReactNode;
+  /** A group of forecasts to frame and ring (e.g. a clicked hypothesis). */
+  focus?: MapFocus | null;
 }
 
 /** The run's forecasts on the map, coloured by verdict. */
@@ -64,6 +73,7 @@ export function TenderMap({
   selectedId,
   onSelect,
   actions,
+  focus = null,
 }: TenderMapProps) {
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -110,15 +120,44 @@ export function TenderMap({
     fit();
   }, [fit]);
 
-  // Fly to a forecast picked in the list.
+  // Frame the forecasts picked in the list: fly to one, fit several.
   useEffect(() => {
-    if (!selected) return;
-    mapRef.current?.flyTo({
-      center: [selected.lon, selected.lat],
-      zoom: Math.max(mapRef.current.getZoom(), 7),
-      duration: 800,
-    });
-  }, [selected]);
+    const map = mapRef.current;
+    if (!map || !focus) return;
+    const group = focus.ids
+      .map((id) => byId.get(id))
+      .filter((p): p is ResultPoint => Boolean(p));
+    const [first] = group;
+    if (!first) return;
+    if (group.length === 1) {
+      map.flyTo({
+        center: [first.lon, first.lat],
+        zoom: Math.max(map.getZoom(), 7),
+        duration: 800,
+      });
+      return;
+    }
+    const lons = group.map((p) => p.lon);
+    const lats = group.map((p) => p.lat);
+    map.fitBounds(
+      [
+        [Math.min(...lons), Math.min(...lats)],
+        [Math.max(...lons), Math.max(...lats)],
+      ],
+      { padding: 90, maxZoom: 8, duration: 800 },
+    );
+  }, [focus, byId]);
+
+  const focusedFeatures = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: (focus?.ids ?? [])
+        .map((id) => byId.get(id))
+        .filter((p): p is ResultPoint => Boolean(p))
+        .map(toFeature),
+    }),
+    [focus, byId],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -201,6 +240,18 @@ export function TenderMap({
               ],
               'circle-color': ['get', 'color'],
               'circle-stroke-color': MAP_SURFACE,
+              'circle-stroke-width': 2,
+            }}
+          />
+        </Source>
+        <Source id="focused-forecasts" type="geojson" data={focusedFeatures}>
+          <Layer
+            id="focused-forecast-ring"
+            type="circle"
+            paint={{
+              'circle-radius': 11,
+              'circle-color': 'rgba(0,0,0,0)',
+              'circle-stroke-color': FOCUS_RING,
               'circle-stroke-width': 2,
             }}
           />

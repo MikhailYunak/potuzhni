@@ -113,14 +113,23 @@ function ValidationLine({
 interface LocateState {
   located: ReadonlySet<string>;
   selectedId: string | null;
+  /** Forecasts the map is showing as a group (a clicked hypothesis). */
+  focusedIds: ReadonlySet<string>;
   onLocate: ((forecastId: string) => void) | null;
+  onFocus: ((forecastIds: string[]) => void) | null;
 }
 
 const LocateContext = createContext<LocateState>({
   located: new Set(),
   selectedId: null,
+  focusedIds: new Set(),
   onLocate: null,
+  onFocus: null,
 });
+
+/** Clicks on links, buttons and form controls keep their own meaning. */
+const isControl = (target: EventTarget) =>
+  target instanceof Element && Boolean(target.closest('a, button, input'));
 
 export function ForecastBlock({
   forecast,
@@ -131,6 +140,7 @@ export function ForecastBlock({
 }) {
   const { located, selectedId, onLocate } = useContext(LocateContext);
   const selected = selectedId === forecast.id;
+  const locatable = Boolean(onLocate) && located.has(forecast.id);
   const ref = useRef<HTMLDivElement>(null);
 
   // A marker clicked on the map brings its card into view.
@@ -141,10 +151,18 @@ export function ForecastBlock({
   }, [selected]);
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the "Show on map" button is the keyboard path.
+    // biome-ignore lint/a11y/noStaticElementInteractions: a shortcut for pointer users.
     <div
       ref={ref}
+      onClick={(e) => {
+        if (!locatable || isControl(e.target)) return;
+        e.stopPropagation();
+        onLocate?.(forecast.id);
+      }}
       className={cn(
         'flex flex-col gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 transition-shadow',
+        locatable && 'cursor-pointer hover:border-accent/60',
         selected && 'ring-2 ring-accent',
       )}
     >
@@ -154,12 +172,12 @@ export function ForecastBlock({
           <span className="font-mono text-xs text-muted-foreground">
             confidence {pct(forecast.confidence)}
           </span>
-          {onLocate && located.has(forecast.id) && (
+          {locatable && (
             <Button
               size="sm"
               variant="ghost"
               className="h-6 px-2 text-xs"
-              onClick={() => onLocate(forecast.id)}
+              onClick={() => onLocate?.(forecast.id)}
             >
               <MapPin className="size-3" />
               Show on map
@@ -290,11 +308,27 @@ function HypothesisCard({
   validations: Map<string, Validation>;
   researching: boolean;
 }) {
+  const { located, focusedIds, onFocus } = useContext(LocateContext);
+  // The forecasts of this hypothesis that are on the map.
+  const mapped = (research?.signals ?? [])
+    .map((s) => forecasts.get(s.id)?.id)
+    .filter((id): id is string => Boolean(id && located.has(id)));
+  const clickable = Boolean(onFocus) && mapped.length > 0;
+  const focused = mapped.some((id) => focusedIds.has(id));
+
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: each forecast's "Show on map" button is the keyboard path.
     <article
+      onClick={(e) => {
+        if (!clickable || isControl(e.target)) return;
+        onFocus?.(mapped);
+      }}
+      title={clickable ? 'Show on the map' : undefined}
       className={cn(
-        'flex flex-col gap-3 rounded-lg border bg-card p-4',
+        'flex flex-col gap-3 rounded-lg border bg-card p-4 transition-colors',
         research?.kept ? 'border-emerald-400/30' : 'border-border',
+        clickable && 'cursor-pointer hover:border-accent/50',
+        focused && 'border-accent/70',
       )}
     >
       <header className="flex flex-col gap-2">
@@ -369,6 +403,10 @@ interface RunResultsProps extends RunRecords {
   selectedId?: string | null;
   /** Shows a forecast on the map; without it there is no map button. */
   onLocate?: (forecastId: string) => void;
+  /** Forecasts the map shows as a group (a clicked hypothesis). */
+  focusedIds?: readonly string[];
+  /** Shows a hypothesis's forecasts on the map. */
+  onFocus?: (forecastIds: string[]) => void;
 }
 
 /** The chain hypothesis → signal X → forecast Y′ → real tender Y, per hypothesis. */
@@ -381,14 +419,18 @@ export function RunResults({
   researching = false,
   selectedId = null,
   onLocate,
+  focusedIds,
+  onFocus,
 }: RunResultsProps) {
   const locate = useMemo<LocateState>(
     () => ({
       located: new Set(places.map((p) => p.forecastId)),
       selectedId,
+      focusedIds: new Set(focusedIds ?? []),
       onLocate: onLocate ?? null,
+      onFocus: onFocus ?? null,
     }),
-    [places, selectedId, onLocate],
+    [places, selectedId, focusedIds, onLocate, onFocus],
   );
   const [filter, setFilter] = useState<'kept' | 'all'>('all');
   const researchBy = new Map(research.map((r) => [r.hypothesisId, r]));

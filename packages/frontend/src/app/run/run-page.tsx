@@ -1,6 +1,12 @@
 import { cpvDivisionName, type RunReport } from '@org/contracts';
 import { ArrowLeft, Loader2, Search } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { Link, useParams } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,7 +14,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { countryName } from '@/lib/countries';
 import { resultPoints } from '@/lib/runs/result-points';
 import { fetchRunReport } from '@/lib/runs/runs-api';
-import { TenderMap } from '../map/tender-map';
+import { type MapFocus, TenderMap } from '../map/tender-map';
 import { Eyebrow, RunResults } from './run-results';
 
 function Centered({ children }: { children: ReactNode }) {
@@ -34,6 +40,20 @@ export function RunPage() {
   const [report, setReport] = useState<RunReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // What the map shows as a group; `at` makes a repeated click move it again.
+  const [focus, setFocus] = useState<MapFocus | null>(null);
+  // One forecast: select it (opens its sidebar). Several: frame them all.
+  const showForecasts = useCallback((ids: string[]) => {
+    setSelectedId(ids.length === 1 ? (ids[0] ?? null) : null);
+    setFocus({ ids, at: Date.now() });
+  }, []);
+  const showForecast = useCallback(
+    (id: string | null) => {
+      if (id) showForecasts([id]);
+      else setSelectedId(null);
+    },
+    [showForecasts],
+  );
   const points = useMemo(() => (report ? resultPoints(report) : []), [report]);
 
   useEffect(() => {
@@ -142,7 +162,9 @@ export function RunPage() {
           places={report.places}
           researching={report.status === 'running'}
           selectedId={selectedId}
-          onLocate={setSelectedId}
+          onLocate={showForecast}
+          focusedIds={focus?.ids}
+          onFocus={showForecasts}
         />
       </main>
       <section
@@ -152,7 +174,8 @@ export function RunPage() {
         <TenderMap
           points={points}
           selectedId={selectedId}
-          onSelect={setSelectedId}
+          onSelect={showForecast}
+          focus={focus}
           actions={
             <Button asChild size="sm" className="shadow-lg">
               <Link to="/" state={{ input }}>
