@@ -95,6 +95,24 @@ export function countryName(code: string): string {
   }
 }
 
+/**
+ * Runs `fn`, and once more after a pause if it throws: models now and then
+ * return an answer that does not parse.
+ */
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  tries = 2,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (attempt >= tries) throw error;
+      await new Promise((r) => setTimeout(r, 1000 * attempt));
+    }
+  }
+}
+
 /** The error message of anything thrown. */
 export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : String(error);

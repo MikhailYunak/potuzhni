@@ -20,6 +20,7 @@ const VERDICT_TONE: Record<Verdict, string> = {
   early: 'bg-amber-400/15 text-amber-300',
   late: 'bg-amber-400/15 text-amber-300',
   no_match: 'bg-muted text-muted-foreground',
+  before_c: 'bg-muted text-muted-foreground',
 };
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;

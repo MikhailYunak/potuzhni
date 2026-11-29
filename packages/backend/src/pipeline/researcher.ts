@@ -69,8 +69,8 @@ export async function researchHypothesis(
   progress: ResearchProgress = () => {},
 ): Promise<{ research: Research; costUsd: number }> {
   const C = input.asOf;
-  // Older events would have led to tenders before C.
-  const windowFrom = addMonths(C, -config.policy.maxLeadMonths);
+  // Older events have usually led to their tender before C already.
+  const windowFrom = addMonths(C, -config.policy.signalWindowMonths);
   const seen = new Map<string, WebResult>();
   let searches = 0;
   let pages = 0;
@@ -137,7 +137,7 @@ export async function researchHypothesis(
 
 Rules:
 - Today is ${C} (date C). Only use sources published before ${C}; ignore anything about later events.
-- Prefer events from ${windowFrom} to ${C}: older ones have probably led to tenders already.
+- Only events published from ${windowFrom} to ${C}: older ones have probably led to tenders already.
 - A good X names an organisation, a place and a date, and fits the chain of the hypothesis. Exclude projects whose construction or procurement has already started.
 - Use at most ${config.limits.queriesPerHypothesis} searches and ${config.limits.pagesPerHypothesis} page reads. Read a page when the snippet lacks the date or the facts.
 - The date of a signal is the publication date of its source (from the page or Google's date). Leave it empty if you cannot see it.

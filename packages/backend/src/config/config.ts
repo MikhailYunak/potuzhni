@@ -40,6 +40,7 @@ const EnvSchema = z.object({
   POTUZHNI_KEEP_THRESHOLD: share(0.5),
   POTUZHNI_MIN_LEAD_MONTHS: int(2),
   POTUZHNI_MAX_LEAD_MONTHS: int(12),
+  POTUZHNI_SIGNAL_WINDOW_MONTHS: int(6),
   POTUZHNI_CONCURRENCY: int(4),
 
   POTUZHNI_DATA_DIR: text('data/potuzhni'),
@@ -76,6 +77,8 @@ export const config = {
     /** The forecast horizon: how long after X a tender Y may come. */
     minLeadMonths: env.POTUZHNI_MIN_LEAD_MONTHS,
     maxLeadMonths: env.POTUZHNI_MAX_LEAD_MONTHS,
+    /** Signals X must be published in the months before C. */
+    signalWindowMonths: env.POTUZHNI_SIGNAL_WINDOW_MONTHS,
   },
   paths: {
     dataDir,

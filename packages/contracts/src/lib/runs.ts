@@ -144,7 +144,13 @@ export const ForecastSchema = z.object({
 });
 export type Forecast = z.infer<typeof ForecastSchema>;
 
-export const VerdictSchema = z.enum(['hit', 'early', 'late', 'no_match']);
+export const VerdictSchema = z.enum([
+  'hit',
+  'early',
+  'late',
+  'no_match',
+  'before_c',
+]);
 export type Verdict = z.infer<typeof VerdictSchema>;
 
 /** A tender notice (dataset or TED). */
@@ -164,7 +170,11 @@ export type Notice = z.infer<typeof NoticeSchema>;
 /** 4 · Validation: the real tender Y after C that matches Y′, if any. */
 export const ValidationSchema = z.object({
   forecastId: z.string(),
-  /** hit: y in [from, to]; early/late: matched outside it; no_match: none found. */
+  /**
+   * hit: y in [from, to]; early/late: matched outside it; no_match: none
+   * found; before_c: the whole interval ended before C, so the tender would
+   * already have been public at C (not searched).
+   */
   verdict: VerdictSchema,
   notice: NoticeSchema.nullable(),
   /** y − Y′ in days. */

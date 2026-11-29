@@ -16,7 +16,7 @@ import { forecastSignal } from './forecaster.js';
 import { generateHypotheses } from './generator.js';
 import { researchHypothesis, SearchBudget } from './researcher.js';
 import { saveReport } from './store.js';
-import { errorText, mapPool, newId, now } from './util.js';
+import { errorText, mapPool, newId, now, withRetry } from './util.js';
 import { validateForecast } from './validator.js';
 
 // The pipeline (docs/plan.md): Generator → Researcher → Forecaster →
@@ -82,7 +82,7 @@ export async function runPipeline(
       'running',
       `Writing ${config.limits.hypotheses} hypotheses…`,
     );
-    const generated = await generateHypotheses(input);
+    const generated = await withRetry(() => generateHypotheses(input));
     spend(generated.costUsd);
     report.hypotheses = generated.hypotheses;
     for (const h of report.hypotheses) emit.hypothesis(h);
@@ -104,8 +104,14 @@ export async function runPipeline(
     await mapPool(chosen, config.limits.concurrency, async (h) => {
       let record: Research;
       try {
-        const result = await researchHypothesis(h, input, budget, (message) =>
-          step('research', 'running', `${done}/${chosen.length} · ${message}`),
+        const result = await withRetry(() =>
+          researchHypothesis(h, input, budget, (message) =>
+            step(
+              'research',
+              'running',
+              `${done}/${chosen.length} · ${message}`,
+            ),
+          ),
         );
         spend(result.costUsd);
         record = result.research;
@@ -158,11 +164,8 @@ export async function runPipeline(
           );
           if (!hypothesis) return;
           try {
-            const result = await forecastSignal(
-              signal,
-              hypothesis,
-              research,
-              input,
+            const result = await withRetry(() =>
+              forecastSignal(signal, hypothesis, research, input),
             );
             spend(result.costUsd);
             report.forecasts.push(result.forecast);
@@ -198,11 +201,11 @@ export async function runPipeline(
       await mapPool(report.forecasts, config.limits.concurrency, async (f) => {
         let record: Validation;
         try {
-          const result = await validateForecast(
-            f,
-            signals.get(f.signalId),
-            notices,
-            { countries: input.countries, from: input.asOf },
+          const result = await withRetry(() =>
+            validateForecast(f, signals.get(f.signalId), notices, {
+              countries: input.countries,
+              from: input.asOf,
+            }),
           );
           spend(result.costUsd);
           record = result.validation;
@@ -224,7 +227,7 @@ export async function runPipeline(
       step(
         'validate',
         'done',
-        `${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match`,
+        `${count('hit')} hit · ${count('early')} early · ${count('late')} late · ${count('no_match')} no match · ${count('before_c')} before C`,
       );
     }
 

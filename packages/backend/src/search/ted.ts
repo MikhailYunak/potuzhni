@@ -165,7 +165,6 @@ export interface TedLookup {
  */
 export async function searchTedTenders(
   lookup: TedLookup,
-  limit = 15,
 ): Promise<TenderNotice[]> {
   const countries = lookup.countries.map((c) => ISO3[c]).filter(Boolean);
   if (!countries.length) return [];
@@ -185,30 +184,35 @@ export async function searchTedTenders(
   const divisions = [...new Set(lookup.cpv.map((c) => `${c.slice(0, 2)}*`))];
   const buyer = lookup.buyer.replace(/\(.*?\)/g, '').trim();
 
-  const queries: string[] = [];
+  // By name: TED's relevance order. By buyer: the newest 50 (a big buyer
+  // publishes many notices; TED rejects ascending order).
+  const queries: { query: string; limit: number }[] = [];
   if (names.length) {
-    queries.push(
-      [...base, `(${names.map((k) => `FT~${phrase(k)}`).join(' OR ')})`].join(
-        ' AND ',
-      ),
-    );
+    queries.push({
+      query: [
+        ...base,
+        `(${names.map((k) => `FT~${phrase(k)}`).join(' OR ')})`,
+      ].join(' AND '),
+      limit: 25,
+    });
   }
   if (buyer && divisions.length) {
-    queries.push(
-      [
+    queries.push({
+      query: `${[
         ...base,
         `buyer-name~${phrase(buyer)}`,
         `classification-cpv IN (${divisions.join(' ')})`,
-      ].join(' AND '),
-    );
+      ].join(' AND ')} SORT BY publication-date DESC`,
+      limit: 50,
+    });
   }
 
   const found = new Map<string, TenderNotice>();
-  for (const query of queries) {
+  for (const { query, limit } of queries) {
     const { value } = await cached(
       config.paths.tedCacheDir,
       `${query}|${limit}`,
-      () => post(`${query} SORT BY publication-date DESC`, limit),
+      () => post(query, limit),
     );
     for (const raw of value) {
       const notice = toNotice(raw);

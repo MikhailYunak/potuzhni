@@ -20,4 +20,5 @@ export const VERDICT_LABELS: Record<Verdict, string> = {
   early: 'Early',
   late: 'Late',
   no_match: 'No match',
+  before_c: 'Due before C',
 };

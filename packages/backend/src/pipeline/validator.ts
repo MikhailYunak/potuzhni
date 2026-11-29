@@ -129,6 +129,19 @@ export async function validateForecast(
   datasetNotices: TenderNotice[],
   scope: ValidationScope,
 ): Promise<{ validation: Validation; costUsd: number }> {
+  if (forecast.to < scope.from) {
+    return {
+      validation: {
+        forecastId: forecast.id,
+        verdict: 'before_c',
+        notice: null,
+        errorDays: null,
+        reason: `The forecast interval ended on ${forecast.to}, before C (${scope.from}): the tender would already have been public at C, so it is not a forecast.`,
+        ts: now(),
+      },
+      costUsd: 0,
+    };
+  }
   let tedNote = '';
   const ted = await searchTedTenders({
     countries: scope.countries,
@@ -165,7 +178,7 @@ export async function validateForecast(
   const result = await generateText({
     model: getModel('validator'),
     instructions:
-      'You check a tender forecast against real tender notices. Pick the notice that is the predicted purchase: the same buyer (or its unit/company) and the same project or need. A prior information notice (PIN) announcing that tender counts. A similar subject from a different buyer, or a design/consultancy purchase when construction was forecast, is not a match. If none matches, answer "".',
+      'You check a tender forecast against real tender notices. Pick the notice that is the predicted purchase: the same buyer (or its unit/company) and the same project or need. A prior information notice (PIN) announcing that tender counts. If several notices belong to the same project, pick the earliest one: Y is the first public notice. A similar subject from a different buyer, or a design/consultancy purchase when construction was forecast, is not a match. If none matches, answer "".',
     prompt: [
       `Forecast: ${forecast.buyer} will tender "${forecast.tender}" (CPV ${forecast.cpv.join(', ')}) around ${forecast.date} (interval ${forecast.from} … ${forecast.to}).`,
       signal
