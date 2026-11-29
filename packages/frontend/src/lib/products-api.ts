@@ -8,7 +8,8 @@ export async function searchProducts(
   query: string,
   signal?: AbortSignal,
 ): Promise<Product[]> {
-  const params = new URLSearchParams({ q: query, limit: '20' });
+  // The whole catalogue (100 codes), so the form can keep the chosen sphere's.
+  const params = new URLSearchParams({ q: query, limit: '100' });
   const res = await fetch(`${API_URL}/api/products?${params}`, { signal });
   if (!res.ok) throw new Error(`Products: HTTP ${res.status}`);
   return ProductsResponseSchema.parse(await res.json()).products;

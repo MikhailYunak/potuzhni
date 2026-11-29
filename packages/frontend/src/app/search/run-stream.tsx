@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
-import type { RunStreamState, StepState } from '@/lib/runs/use-run-stream';
+import type { RunState, StepState } from '@/lib/runs/use-run';
 import { cn } from '@/lib/utils';
 
 const STATUS_ICON: Record<StepStatus, ReactNode> = {
@@ -39,7 +39,7 @@ const STATUS_TEXT: Record<StepStatus, string> = {
   failed: 'Failed',
 };
 
-const RUN_BADGE: Record<RunStreamState['status'], string> = {
+const RUN_BADGE: Record<RunState['status'], string> = {
   idle: 'Not started',
   connecting: 'Connecting',
   running: 'Running',
@@ -118,23 +118,17 @@ function Notice({
 }
 
 interface RunStreamProps {
-  state: RunStreamState;
-  runId: string | null;
-  mock: boolean;
-  /** True while the page is about to open the results by itself. */
-  openingResults: boolean;
-  onOpenResults: () => void;
+  state: RunState;
+  onOpenReport: () => void;
   onNewSearch: () => void;
 }
 
 export function RunStream({
   state,
-  runId,
-  mock,
-  openingResults,
-  onOpenResults,
+  onOpenReport,
   onNewSearch,
 }: RunStreamProps) {
+  const runId = state.run?.runId ?? null;
   const finishedSteps = state.steps.filter(
     (s) => s.status === 'done' || s.status === 'skipped',
   ).length;
@@ -156,14 +150,6 @@ export function RunStream({
           </CardDescription>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {mock && (
-            <Badge
-              variant="outline"
-              title="Events are simulated in the browser until the run API exists. Put #fail in the supplier name to simulate an error."
-            >
-              Mock run
-            </Badge>
-          )}
           <Badge
             className={cn(
               state.status === 'failed' && 'bg-destructive/15 text-destructive',
@@ -205,17 +191,11 @@ export function RunStream({
 
         {state.status === 'finished' && (
           <Notice tone="success">
-            <p className="font-medium">
-              {openingResults
-                ? 'Run finished. Opening the map…'
-                : 'Run finished'}
-            </p>
-            {!openingResults && (
-              <Button size="sm" className="self-start" onClick={onOpenResults}>
-                Open the map
-                <ArrowRight />
-              </Button>
-            )}
+            <p className="font-medium">Run finished</p>
+            <Button size="sm" className="self-start" onClick={onOpenReport}>
+              Open the report
+              <ArrowRight />
+            </Button>
           </Notice>
         )}
 
@@ -226,6 +206,11 @@ export function RunStream({
               <span>
                 Run ID{' '}
                 <code className="font-mono text-foreground">{runId}</code>
+                {state.run && (
+                  <span className="ml-2 font-mono">
+                    ${state.run.costUsd.toFixed(4)}
+                  </span>
+                )}
               </span>
               {(state.status === 'finished' || state.status === 'failed') && (
                 <Button size="sm" variant="ghost" onClick={onNewSearch}>

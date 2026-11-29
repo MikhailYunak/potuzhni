@@ -53,6 +53,34 @@
           "cwd": "packages/backend"
         }
       },
+      "pipeline": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx --conditions=@org/source src/scripts/run-pipeline.ts",
+          "cwd": "packages/backend"
+        }
+      },
+      "replay": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx --conditions=@org/source src/scripts/replay.ts",
+          "cwd": "packages/backend"
+        }
+      },
+      "export": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx --conditions=@org/source src/scripts/export-report.ts",
+          "cwd": "packages/backend"
+        }
+      },
+      "geocode": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsx --conditions=@org/source src/scripts/geocode-runs.ts",
+          "cwd": "packages/backend"
+        }
+      },
       "serve": {
         "continuous": true,
         "dependsOn": [
@@ -69,11 +97,14 @@
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
     "@org/contracts": "workspace:*",
+    "ai": "^7.0.184",
+    "cheerio": "^1.2.0",
     "cors": "^2.8.5",
     "dotenv": "^17.0.0",
     "express": "^5.1.0",
-    "zod": "^3.24.0"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",

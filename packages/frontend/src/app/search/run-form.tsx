@@ -1,5 +1,12 @@
-import type { RunInput } from '@org/contracts';
-import { Loader2, Play } from 'lucide-react';
+import {
+  CPV_DIVISIONS,
+  onlyCountries,
+  REGION_LABELS,
+  type Region,
+  RegionSchema,
+  type RunInput,
+} from '@org/contracts';
+import { Loader2, Play, Square } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,9 +18,10 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useBusinessProfile } from '@/lib/analysis-api';
 import { countryName } from '@/lib/countries';
 import { useProductSearch } from '@/lib/products-api';
-import { CPV_DIVISIONS } from '../map/format';
 import { MultiSelect, type Option } from './multi-select';
 
 export type FormErrors = Partial<Record<keyof RunInput, string>>;
@@ -23,48 +31,77 @@ const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export function validateRunInput(input: RunInput): FormErrors {
   const errors: FormErrors = {};
-  if (input.cpvPrefixes.length === 0) {
-    errors.cpvPrefixes = 'Pick at least one CPV prefix.';
+  if (!/^\d{2,8}$/.test(input.cpvPrefix)) {
+    errors.cpvPrefix = 'Pick the sphere to search in.';
   }
-  if (input.countries.length === 0) {
-    errors.countries = 'Pick at least one country.';
-  }
-  if (!isDate(input.asOf)) errors.asOf = 'Set the forecast date.';
-  if (!isDate(input.evaluationThrough)) {
-    errors.evaluationThrough = 'Set the evaluation cutoff.';
-  } else if (input.evaluationThrough > today()) {
-    errors.evaluationThrough = 'The cutoff cannot be in the future.';
-  } else if (isDate(input.asOf) && input.asOf >= input.evaluationThrough) {
-    errors.evaluationThrough = 'The cutoff must come after the forecast date.';
-  }
+  if (!isDate(input.asOf)) errors.asOf = 'Set the as-of date C.';
+  else if (input.asOf > today()) errors.asOf = 'C cannot be in the future.';
   return errors;
 }
 
-// Demo scope from the brief, then every CPV division. Any prefix of 2–8 digits
-// can be typed in as well.
-const DEMO_GROUPS = ['331', '336', '339'];
-const CPV_OPTIONS: Option[] = [
-  ...DEMO_GROUPS.map((code) => ({
+// Every CPV division; any prefix of 2–8 digits can be typed in as well.
+const SPHERE_OPTIONS: Option[] = Object.entries(CPV_DIVISIONS)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([code, name]) => ({
     value: code,
-    label: `${code} · group in ${CPV_DIVISIONS['33']}`,
-    group: 'Demo scope',
+    label: `${code} · ${name}`,
+    group: 'CPV divisions',
+  }));
+
+const sphereLabel = (code: string) =>
+  CPV_DIVISIONS[code] ? `${code} · ${CPV_DIVISIONS[code]}` : `CPV ${code}`;
+
+// The area field holds three kinds of values: "Whole world" (no countries
+// and no regions in the run input), regions ("region:EUROPE") and countries.
+const WORLD = 'WORLD';
+const REGION_PREFIX = 'region:';
+const AREA_SCOPE: Option[] = [
+  { value: WORLD, label: 'Whole world', group: 'Scope' },
+  ...RegionSchema.options.map((region) => ({
+    value: `${REGION_PREFIX}${region}`,
+    label: REGION_LABELS[region],
+    group: 'Regions',
   })),
-  // Sorted by code: object keys like '03' would otherwise come after '98'.
-  ...Object.entries(CPV_DIVISIONS)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([code, name]) => ({
-      value: code,
-      label: `${code} · ${name}`,
-      group: 'Divisions',
-    })),
 ];
+
+const areaValues = (input: RunInput): string[] => {
+  const values = [
+    ...input.regions.map((r) => `${REGION_PREFIX}${r}`),
+    ...input.countries,
+  ];
+  return values.length ? values : [WORLD];
+};
+
+/** Whole world excludes regions and countries: the newest pick wins. */
+function toArea(
+  input: RunInput,
+  picked: string[],
+): Pick<RunInput, 'countries' | 'regions'> {
+  const before = areaValues(input);
+  const added = picked.filter((v) => !before.includes(v));
+  if (added.includes(WORLD)) return { countries: [], regions: [] };
+  const rest = picked.filter((v) => v !== WORLD);
+  return {
+    regions: rest
+      .filter((v) => v.startsWith(REGION_PREFIX))
+      .map((v) => v.slice(REGION_PREFIX.length))
+      .filter((v): v is Region => RegionSchema.safeParse(v).success),
+    countries: rest.filter((v) => !v.startsWith(REGION_PREFIX)),
+  };
+}
+
+const areaLabel = (value: string) =>
+  value === WORLD
+    ? 'Whole world'
+    : value.startsWith(REGION_PREFIX)
+      ? (REGION_LABELS[value.slice(REGION_PREFIX.length) as Region] ?? value)
+      : countryName(value);
 
 const cpvFromSearch = (search: string) =>
   /^\d{2,8}$/.test(search) ? search : null;
 
-// Any product the user types, as long as it has a letter (digits alone look
-// like a CPV code, which the list already answers).
-const productFromSearch = (search: string) =>
+// Any domain the user types, as long as it has a letter.
+const domainFromSearch = (search: string) =>
   search.length <= 200 && /\p{L}/u.test(search) ? search : null;
 
 interface FieldProps {
@@ -93,9 +130,9 @@ interface RunFormProps {
   value: RunInput;
   onChange: (value: RunInput) => void;
   onSubmit: () => void;
-  /** True while a run is starting or in progress. */
-  locked: boolean;
-  starting: boolean;
+  onStop: () => void;
+  /** True while a run is in progress. */
+  busy: boolean;
   countryOptions: Option[];
 }
 
@@ -103,19 +140,23 @@ export function RunForm({
   value,
   onChange,
   onSubmit,
-  locked,
-  starting,
+  onStop,
+  busy,
   countryOptions,
 }: RunFormProps) {
   const [attempted, setAttempted] = useState(false);
-  const [productQuery, setProductQuery] = useState('');
-  const productSearch = useProductSearch(productQuery);
-  // A picked product is kept by its name, like one the user types in.
-  const productOptions: Option[] = productSearch.products.map((product) => ({
-    value: product.name,
-    label: product.name,
-    group: productQuery.trim() ? 'Matches' : 'Most used in the dataset',
-  }));
+  const [profile, setProfile] = useBusinessProfile();
+  const [domainQuery, setDomainQuery] = useState('');
+  const productSearch = useProductSearch(domainQuery);
+  // Products of the chosen sphere first; a pick is kept by its name.
+  const domainOptions: Option[] = productSearch.products
+    .filter((p) => p.id.startsWith(value.cpvPrefix.slice(0, 2)))
+    .slice(0, 20)
+    .map((product) => ({
+      value: product.name,
+      label: product.name,
+      group: 'Products in this sphere',
+    }));
   const errors = attempted ? validateRunInput(value) : {};
   const set = (patch: Partial<RunInput>) => onChange({ ...value, ...patch });
 
@@ -130,125 +171,162 @@ export function RunForm({
       <CardHeader>
         <CardTitle>Search</CardTitle>
         <CardDescription>
-          Pick the scope. The run may only use what was public by the forecast
-          date.
+          Pick a sphere and an as-of date (C). Agents look for signals (X)
+          published before it, forecast the tenders (Y′) they lead to, then
+          check the actual tenders (Y) published after it.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
           <Field
-            id="supplier"
-            label="Supplier (optional)"
-            hint="The company we look for tenders for."
-            error={errors.supplier}
+            id="sphere"
+            label="Sphere (CPV)"
+            hint="The field to look for signals in. Type digits for a narrower CPV prefix."
+            error={errors.cpvPrefix}
           >
-            <Input
-              id="supplier"
-              placeholder="e.g. Getinge"
-              value={value.supplier}
-              onChange={(e) => set({ supplier: e.target.value })}
-              aria-invalid={errors.supplier ? true : undefined}
-              disabled={locked}
+            <MultiSelect
+              id="sphere"
+              single
+              options={SPHERE_OPTIONS}
+              value={value.cpvPrefix ? [value.cpvPrefix] : []}
+              onChange={([cpvPrefix = '']) => set({ cpvPrefix })}
+              placeholder="Choose a sphere"
+              searchPlaceholder="45 or construction…"
+              emptyText="No match. Type digits to use a CPV prefix."
+              chipLabel={sphereLabel}
+              toCustom={cpvFromSearch}
+              disabled={busy}
+              invalid={Boolean(errors.cpvPrefix)}
             />
           </Field>
 
           <Field
-            id="product"
-            label="Product (optional)"
-            hint="Pick from the dataset's products, or type your own as the supplier sells it."
+            id="domain"
+            label="Domain (optional)"
+            hint="Narrows the search inside the sphere, e.g. insulation or school buildings."
           >
             <MultiSelect
-              id="product"
+              id="domain"
               single
-              options={productOptions}
-              value={value.product ? [value.product] : []}
-              onChange={([product = '']) => set({ product })}
-              onSearchChange={setProductQuery}
+              options={domainOptions}
+              value={value.domain ? [value.domain] : []}
+              onChange={([domain = '']) => set({ domain })}
+              onSearchChange={setDomainQuery}
               shouldFilter={false}
-              placeholder="Choose a product"
-              searchPlaceholder="Operating tables…"
+              placeholder="Whole sphere"
+              searchPlaceholder="Type a domain…"
               emptyText={
                 productSearch.loading
                   ? 'Searching…'
-                  : productSearch.failed
-                    ? 'Could not load products. Type your own.'
-                    : 'No match. Type your own product.'
+                  : 'Type your own domain and press Enter.'
               }
-              toCustom={productFromSearch}
-              disabled={locked}
+              toCustom={domainFromSearch}
+              disabled={busy}
             />
           </Field>
 
           <Field
-            id="cpv"
-            label="CPV prefixes"
-            hint="Search by code or name, or type any prefix of 2–8 digits."
-            error={errors.cpvPrefixes}
+            id="countries"
+            label="Countries and regions"
+            hint={
+              onlyCountries(value)
+                ? undefined
+                : 'Actual tenders (Y) can be checked where TED publishes them: the EU/EEA, Switzerland and the UK.'
+            }
+            error={errors.countries}
           >
             <MultiSelect
-              id="cpv"
-              options={CPV_OPTIONS}
-              value={value.cpvPrefixes}
-              onChange={(cpvPrefixes) => set({ cpvPrefixes })}
-              placeholder="Choose CPV prefixes"
-              searchPlaceholder="331 or medical…"
-              emptyText="No CPV match. Type digits to use a prefix."
-              chipLabel={(code) => `CPV ${code}`}
-              toCustom={cpvFromSearch}
-              disabled={locked}
-              invalid={Boolean(errors.cpvPrefixes)}
-            />
-          </Field>
-
-          <Field id="countries" label="Countries" error={errors.countries}>
-            <MultiSelect
               id="countries"
-              options={countryOptions}
-              value={value.countries}
-              onChange={(countries) => set({ countries })}
-              placeholder="Choose countries"
-              searchPlaceholder="Finland or FI…"
-              emptyText="No country match."
-              chipLabel={countryName}
-              disabled={locked}
+              options={[...AREA_SCOPE, ...countryOptions]}
+              value={areaValues(value)}
+              onChange={(picked) => set(toArea(value, picked))}
+              placeholder="Choose countries or regions"
+              searchPlaceholder="Europe, Finland or FI…"
+              emptyText="No country or region match."
+              chipLabel={areaLabel}
+              disabled={busy}
               invalid={Boolean(errors.countries)}
             />
           </Field>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Field id="as-of" label="Forecast date (a)" error={errors.asOf}>
-              <Input
-                id="as-of"
-                type="date"
-                className="[color-scheme:dark]"
-                value={value.asOf}
-                onChange={(e) => set({ asOf: e.target.value })}
-                aria-invalid={errors.asOf ? true : undefined}
-                disabled={locked}
-              />
-            </Field>
-            <Field
-              id="evaluation-through"
-              label="Check through (C)"
-              error={errors.evaluationThrough}
-            >
-              <Input
-                id="evaluation-through"
-                type="date"
-                className="[color-scheme:dark]"
-                max={today()}
-                value={value.evaluationThrough}
-                onChange={(e) => set({ evaluationThrough: e.target.value })}
-                aria-invalid={errors.evaluationThrough ? true : undefined}
-                disabled={locked}
-              />
-            </Field>
-          </div>
+          <Field
+            id="city"
+            label="City (optional)"
+            hint="Official records (TED plans and contracts) are limited to buyers in this city."
+          >
+            <Input
+              id="city"
+              placeholder="e.g. Tampere"
+              value={value.city}
+              onChange={(e) => set({ city: e.target.value })}
+              disabled={busy}
+            />
+          </Field>
 
-          <Button type="submit" size="lg" disabled={locked}>
-            {starting ? <Loader2 className="animate-spin" /> : <Play />}
-            {starting ? 'Starting…' : 'Run search'}
-          </Button>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1 accent-[var(--accent)]"
+              checked={value.sources === 'official'}
+              onChange={(e) =>
+                set({ sources: e.target.checked ? 'official' : 'all' })
+              }
+              disabled={busy}
+            />
+            <span>
+              Official records only
+              <span className="block text-xs text-muted-foreground">
+                Only TED plans and expiring contracts, read by a model. No web
+                search.
+              </span>
+            </span>
+          </label>
+
+          <Field
+            id="profile"
+            label="About your business (optional)"
+            hint="Used only for the deep analysis of a forecast, by a stronger model. Kept in this browser."
+          >
+            <Textarea
+              id="profile"
+              rows={3}
+              placeholder="What you sell, capacity, regions, contract sizes and forms you take on…"
+              value={profile}
+              onChange={(e) => setProfile(e.target.value)}
+              disabled={busy}
+            />
+          </Field>
+
+          <Field
+            id="as-of"
+            label="As-of date (C)"
+            hint="Signals (X) must be published before this date; actual tenders (Y) are checked after it."
+            error={errors.asOf}
+          >
+            <Input
+              id="as-of"
+              type="date"
+              className="[color-scheme:dark]"
+              max={today()}
+              value={value.asOf}
+              onChange={(e) => set({ asOf: e.target.value })}
+              aria-invalid={errors.asOf ? true : undefined}
+              disabled={busy}
+            />
+          </Field>
+
+          {busy ? (
+            <Button type="button" size="lg" variant="outline" onClick={onStop}>
+              <Loader2 className="animate-spin" />
+              Running… Stop
+              <Square />
+            </Button>
+          ) : (
+            <Button type="submit" size="lg">
+              <Play />
+              Run search
+            </Button>
+          )}
         </form>
       </CardContent>
     </Card>

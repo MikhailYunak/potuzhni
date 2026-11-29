@@ -1,109 +1,68 @@
-# New Nx Repository
+# POTUZHNI
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+**See the tender before it drops.** POTUZHNI finds dated public signals (council decisions, zoning plans, land sales, budget lines, grants) that lead to a public tender. It forecasts when the tender will be published and freezes that forecast. Then it checks the forecast against the tender that actually appeared.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+Built by team Potuzhni for Prompt Strategy Hackathon 05 (Viran challenge).
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/docs/technologies/typescript/introduction?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+- **Method:** [`docs/plan.md`](docs/plan.md)
+- **Project brief:** [`potuzhni-project-brief.md`](potuzhni-project-brief.md) covers the pipeline, rules, verdicts, interfaces and limits.
+- **Results:** [`docs/runs/README.md`](docs/runs/README.md) lists every run and every proven case, with full chains.
 
-🚀 If you haven't connected to Nx Cloud yet, [complete your setup here](https://cloud.nx.app/get-started). Get faster builds with remote caching, distributed task execution, and self-healing CI. [See how your workspace can benefit](#nx-cloud).
+![Run report with the map](docs/screenshots/4-map.png)
 
-## Generate a library
+## How it works
 
-```sh
-npx nx g @nx/js:lib packages/pkg1 --publishable --importPath=@my-org/pkg1
+```text
+Sphere (CPV) + domain + area + as-of date (C)
+ 1 Generator    20 hypotheses: event (X) → chain → tender
+ 2 Researcher   web search before C → dated signals (X), checked by code
+ 3 Forecaster   buyer, tender, CPV, place → forecast (Y′) = x + delay + adjustments, frozen
+ 4 Validator    real tenders after C (dataset + TED) → actual tender (Y): hit / early / late / …
+ 5 Locate       project place → map point (OpenStreetMap)
 ```
 
-## Run tasks
+Sources come first. Web results are filtered in code to official sites (governments, municipalities, decision systems, the EU). Official TED records (prior information notices, expiring contracts) are collected by code and only read by a model. A stronger model gives an on-demand deep analysis of one forecast for your business. Agents are built with the Vercel AI SDK, run through OpenRouter and answer in structured formats. Code owns cutoffs, the forecast formula and verdicts. The run streams to the browser as an AI SDK UI message stream.
 
-To build the library use:
+## Quick start
 
-```sh
-npx nx run pkg1:build
+Requirements: Node 24, pnpm (the pinned version in `package.json`), an OpenRouter key and a SerpAPI key.
+
+```bash
+pnpm install --frozen-lockfile
+cp .env.example .env        # set OPENROUTER_API_KEY and SERPAPI_API_KEY
+pnpm nx run-many -t serve -p backend frontend
 ```
 
-To run any task with Nx use:
+Open http://localhost:4200, pick a sphere, an area and the as-of date (C), and run the search. The backend listens on http://localhost:3000.
 
-```sh
-npx nx run <project-name>:<target>
+For validation against the Viran dataset, put its Parquet files in `data/` (see the brief, section 5). TED is queried live and needs no key.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm nx run backend:pipeline -- --cpv 45 --country FI --as-of 2026-05-01` | Runs the whole pipeline in the terminal. Use `--region EUROPE` for a region, or leave out both `--country` and `--region` for the whole world. `--city Tampere` limits the official records to that city's buyers, and `--official-only` skips the web search. `--hypotheses` and `--researched` change the run's size. |
+| `pnpm nx run backend:replay -- <runId> [--frozen [--save]]` | Re-forecasts a saved run's signals, or with `--frozen` re-validates its frozen forecasts, without new web searches. |
+| `pnpm nx run backend:export -- <runId>` | Writes the run as Markdown to `docs/runs/<runId>.md`. |
+| `pnpm nx run backend:geocode -- <runId>` | Adds map points to an older run. |
+| `pnpm nx run-many -t typecheck` | Type-checks every package. |
+| `pnpm lint` / `pnpm format` | Biome lint and format. |
+
+## Repository
+
+```text
+packages/contracts   @org/contracts: shared Zod schemas and types (run input, records, report, stream parts)
+packages/backend     Express API + pipeline (src/pipeline, src/search, src/geo, src/dataset, src/config)
+packages/frontend    React + Vite + shadcn/ui: search, live run, report with map, favorites
+docs/plan.md         the method
+docs/runs/           exported run reports and the index of proven cases
+docs/screenshots/    UI screenshots
+data/                (gitignored) dataset Parquet files, run files, favorites, caches
 ```
 
-These targets are either [inferred automatically](https://nx.dev/docs/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+Runs are saved to `data/potuzhni/runs/<runId>.json` and favorites to `data/potuzhni/favorites.json`. Every setting and its default is listed in `.env.example`: models per agent, run size, keep threshold, signal window, minimum historical sample.
 
-[More about running tasks in the docs &raquo;](https://nx.dev/docs/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Notes
 
-## Versioning and releasing
-
-To version and release the library use
-
-```
-npx nx release
-```
-
-Pass `--dry-run` to see what would happen without actually releasing the library.
-
-[Learn more about Nx release &raquo;](https://nx.dev/docs/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Keep TypeScript project references up to date
-
-Nx automatically updates TypeScript [project references](https://www.typescriptlang.org/docs/handbook/project-references.html) in `tsconfig.json` files to ensure they remain accurate based on your project dependencies (`import` or `require` statements). This sync is automatically done when running tasks such as `build` or `typecheck`, which require updated references to function correctly.
-
-To manually trigger the process to sync the project graph dependencies information to the TypeScript project references, run the following command:
-
-```sh
-npx nx sync
-```
-
-You can enforce that the TypeScript project references are always in the correct state when running in CI by adding a step to your CI job configuration that runs the following command:
-
-```sh
-npx nx sync:check
-```
-
-[Learn more about nx sync](https://nx.dev/reference/nx-commands#sync)
-
-## Nx Cloud
-
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/docs/features/ci-features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/docs/features/ci-features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/docs/features/ci-features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/docs/features/ci-features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Set up CI (non-Github Actions CI)
-
-**Note:** This is only required if your CI provider is not GitHub Actions.
-
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
-```
-
-[Learn more about Nx on CI](https://nx.dev/docs/features/ci-features?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/docs/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## 🔗 Learn More
-
-- [Nx Documentation](https://nx.dev/docs)
-- [Crafting Your Workspace Tutorial](https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace)
-- [Module Boundaries](https://nx.dev/docs/features/enforce-module-boundaries)
-- [Releasing Packages](https://nx.dev/docs/features/manage-releases)
-- [Nx Plugins](https://nx.dev/docs/concepts/nx-plugins)
-- [Nx Cloud](https://nx.dev/nx-cloud)
-
-## 💬 Community
-
-Join the Nx community:
-
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+- Apps read `@org/contracts` from source through the `@org/source` export condition. Backend `tsx` commands pass `--conditions=@org/source`. After changing dependencies, run `pnpm nx sync`.
+- The Viran dataset has a research licence and contains personal data. Never commit `data/`.

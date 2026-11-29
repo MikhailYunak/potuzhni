@@ -1,0 +1,55 @@
+// The spheres a run can search in: CPV 2008 divisions with short names. The
+// search form lists them; the Generator gets the name of the chosen one.
+
+export const CPV_DIVISIONS: Record<string, string> = {
+  '03': 'Agriculture & farming products',
+  '09': 'Fuels, electricity & energy',
+  '14': 'Mining & minerals',
+  '15': 'Food & beverages',
+  '16': 'Agricultural machinery',
+  '18': 'Clothing & footwear',
+  '19': 'Leather & textiles',
+  '22': 'Printed matter',
+  '24': 'Chemical products',
+  '30': 'Office & computing equipment',
+  '31': 'Electrical machinery',
+  '32': 'Radio, TV & telecom equipment',
+  '33': 'Medical equipment & pharma',
+  '34': 'Transport equipment',
+  '35': 'Security & defence equipment',
+  '37': 'Sports goods & instruments',
+  '38': 'Laboratory & precision equipment',
+  '39': 'Furniture & furnishings',
+  '41': 'Water',
+  '42': 'Industrial machinery',
+  '43': 'Mining & construction machinery',
+  '44': 'Construction materials',
+  '45': 'Construction work',
+  '48': 'Software',
+  '50': 'Repair & maintenance',
+  '51': 'Installation services',
+  '55': 'Hotel & catering',
+  '60': 'Transport services',
+  '63': 'Logistics & travel services',
+  '64': 'Postal & telecom services',
+  '65': 'Utilities',
+  '66': 'Financial & insurance',
+  '70': 'Real estate',
+  '71': 'Architecture & engineering',
+  '72': 'IT services',
+  '73': 'Research & development',
+  '75': 'Public administration',
+  '76': 'Oil & gas services',
+  '77': 'Agricultural & forestry services',
+  '79': 'Business services',
+  '80': 'Education & training',
+  '85': 'Health & social work',
+  '90': 'Waste, cleaning & environment',
+  '92': 'Recreation, culture & sport',
+  '98': 'Other community services',
+};
+
+/** "44" → "Construction materials"; a longer prefix is named by its division. */
+export function cpvDivisionName(prefix: string): string | null {
+  return CPV_DIVISIONS[prefix.slice(0, 2)] ?? null;
+}
