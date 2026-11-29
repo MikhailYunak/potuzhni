@@ -1,28 +1,23 @@
-import type { Verdict } from '@org/contracts';
+import type { RunStep, Verdict } from '@org/contracts';
 
 export interface StepDef {
-  id: string;
+  id: RunStep;
   label: string;
 }
 
-// The workflow steps (project brief §1). The stream shows them all up front
-// as "waiting"; a step the backend sends that is not listed here is appended
-// at the end under its own id.
+// The pipeline of docs/plan.md, in order. The stream shows them all up front
+// as "waiting".
 export const RUN_STEPS: StepDef[] = [
-  { id: 'history', label: 'Read procurement history as of a' },
   { id: 'generate', label: 'Hypothesis Generator' },
-  { id: 'evidence', label: 'Ground hypotheses in notice and lot records' },
-  { id: 'review', label: 'Evidence Reviewer checks X' },
-  { id: 'dating', label: 'Publication window' },
-  { id: 'freeze', label: 'Freeze forecasts Y′' },
-  { id: 'verify', label: 'Reveal tenders Y and verify' },
-  { id: 'report', label: 'Write the report' },
+  { id: 'research', label: 'Researcher: signals X before C' },
+  { id: 'forecast', label: 'Forecaster: freeze Y′' },
+  { id: 'validate', label: 'Validation against real tenders Y' },
+  { id: 'report', label: 'Report' },
 ];
 
 export const VERDICT_LABELS: Record<Verdict, string> = {
   hit: 'Hit',
-  timing_miss: 'Timing miss',
-  already_open: 'Already open',
+  early: 'Early',
+  late: 'Late',
   no_match: 'No match',
-  unresolved: 'Unresolved',
 };

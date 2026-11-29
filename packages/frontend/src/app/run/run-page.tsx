@@ -1,15 +1,13 @@
-import type { RunReport } from '@org/contracts';
+import { cpvDivisionName, type RunReport } from '@org/contracts';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import type { TenderScope } from '@/lib/map-api';
+import { countryName } from '@/lib/countries';
 import { fetchRunReport } from '@/lib/runs/runs-api';
-import { TenderMap } from '../map/tender-map';
-import { MapBar } from './map-bar';
-import { ResultsPanel } from './results-panel';
+import { Eyebrow, RunResults } from './run-results';
 
 function Centered({ children }: { children: ReactNode }) {
   return (
@@ -19,27 +17,16 @@ function Centered({ children }: { children: ReactNode }) {
   );
 }
 
-function Message({
-  title,
-  body,
-  action,
-}: {
-  title: string;
-  body: string;
-  action: ReactNode;
-}) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Centered>
-      <Card className="flex max-w-md flex-col gap-3 p-6">
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{body}</CardDescription>
-        <div className="pt-1">{action}</div>
-      </Card>
-    </Centered>
+    <div className="flex flex-col gap-0.5">
+      <Eyebrow>{label}</Eyebrow>
+      <span className="text-sm">{children}</span>
+    </div>
   );
 }
 
-/** Page 2: the map of a finished run. */
+/** Page 2: the saved report of a run. It refreshes while the run goes on. */
 export function RunPage() {
   const { id = '' } = useParams();
   const [report, setReport] = useState<RunReport | null>(null);
@@ -47,33 +34,32 @@ export function RunPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     setReport(null);
     setError(null);
-    fetchRunReport(id, controller.signal)
-      .then(setReport)
-      .catch((err: Error) => {
-        if (err.name === 'AbortError') return;
-        const message =
-          err instanceof TypeError
-            ? 'Could not reach the API server'
-            : err.message;
-        setError(message);
-        toast.error(`Could not load the run: ${message}`);
-      });
-    return () => controller.abort();
+    const load = () =>
+      fetchRunReport(id, controller.signal)
+        .then((next) => {
+          setReport(next);
+          if (next.status === 'running') timer = setTimeout(load, 4000);
+        })
+        .catch((err: Error) => {
+          if (err.name === 'AbortError') return;
+          setError(
+            err instanceof TypeError
+              ? 'Could not reach the API server'
+              : err.message,
+          );
+        });
+    load();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [id]);
 
-  const scope = useMemo<TenderScope | null>(
-    () =>
-      report && {
-        countries: report.input.countries,
-        cpvPrefixes: report.input.cpvPrefixes,
-      },
-    [report],
-  );
-
   const back = (
-    <Button asChild variant="outline">
+    <Button asChild size="sm" variant="ghost" className="self-start">
       <Link to="/">
         <ArrowLeft />
         New search
@@ -83,10 +69,16 @@ export function RunPage() {
 
   if (error) {
     return (
-      <Message title="This run is not available" body={error} action={back} />
+      <Centered>
+        <Card className="flex max-w-md flex-col gap-3 p-6">
+          <CardTitle>This run is not available</CardTitle>
+          <CardDescription>{error}</CardDescription>
+          <div className="pt-1">{back}</div>
+        </Card>
+      </Centered>
     );
   }
-  if (!report || !scope) {
+  if (!report) {
     return (
       <Centered>
         <Loader2
@@ -96,35 +88,51 @@ export function RunPage() {
       </Centered>
     );
   }
-  if (report.status !== 'finished') {
-    return (
-      <Message
-        title="This run has not finished"
-        body="The map opens once the run reaches its report. Follow its progress on the search page."
-        action={
-          <Button asChild>
-            <Link to={`/?run=${encodeURIComponent(id)}`}>Follow the run</Link>
-          </Button>
-        }
-      />
-    );
-  }
 
-  // The evidence list comes first; the map shows the run's scope next to it.
+  const { input } = report;
   return (
-    <div className="flex h-screen flex-col lg:flex-row">
-      <aside
-        aria-label="Run results"
-        className="max-h-[55vh] shrink-0 overflow-y-auto border-b border-border bg-card/60 lg:max-h-none lg:w-[28rem] lg:border-r lg:border-b-0"
-      >
-        <ResultsPanel report={report} />
-      </aside>
-      <div className="relative min-h-0 min-w-0 flex-1">
-        <TenderMap
-          scope={scope}
-          overlay={(stats) => <MapBar stats={stats} />}
-        />
-      </div>
-    </div>
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6">
+      <header className="flex flex-col gap-4">
+        {back}
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-xs uppercase tracking-widest text-accent">
+            POTUZHNI · Run report
+          </span>
+          <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">
+            {cpvDivisionName(input.cpvPrefix) ?? `CPV ${input.cpvPrefix}`}
+            {input.domain && (
+              <span className="text-muted-foreground">· {input.domain}</span>
+            )}
+            <Badge variant="outline">{report.status}</Badge>
+          </h1>
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+          <Fact label="Sphere">CPV {input.cpvPrefix}</Fact>
+          <Fact label="Countries">
+            {input.countries.map(countryName).join(', ')}
+          </Fact>
+          <Fact label="As-of date C">
+            <span className="font-mono">{input.asOf}</span>
+          </Fact>
+          <Fact label="Cost">
+            <span className="font-mono">${report.costUsd.toFixed(4)}</span>
+          </Fact>
+        </div>
+        {report.error && (
+          <p className="text-sm text-destructive">{report.error}</p>
+        )}
+        <p className="font-mono text-xs text-muted-foreground">
+          {report.runId} · started{' '}
+          {report.startedAt.slice(0, 16).replace('T', ' ')} UTC
+        </p>
+      </header>
+      <RunResults
+        hypotheses={report.hypotheses}
+        research={report.research}
+        forecasts={report.forecasts}
+        validations={report.validations}
+        researching={report.status === 'running'}
+      />
+    </main>
   );
 }

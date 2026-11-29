@@ -1,140 +1,56 @@
 import type { RunInput } from '@org/contracts';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { countryName, FALLBACK_COUNTRIES } from '@/lib/countries';
-import { type CountBy, fetchMapFilterOptions } from '@/lib/map-api';
-import { createRun, fetchRunReport, MOCK_RUNS } from '@/lib/runs/runs-api';
-import { useRunStream } from '@/lib/runs/use-run-stream';
+import { useRun } from '@/lib/runs/use-run';
+import { RunResults } from '../run/run-results';
 import type { Option } from './multi-select';
 import { RunForm } from './run-form';
 import { RunStream } from './run-stream';
 
-// First live case from the brief: Finland and one CPV group.
+// First live case: construction works in Finland. C leaves the dataset's
+// months after it (it ends late 2026) to find the real tenders in.
 const DEFAULT_INPUT: RunInput = {
-  supplier: '',
-  product: '',
-  cpvPrefixes: ['331'],
+  cpvPrefix: '45',
+  domain: '',
   countries: ['FI'],
-  asOf: '2026-07-01',
-  evaluationThrough: new Date().toISOString().slice(0, 10),
+  asOf: '2026-05-01',
 };
 
-const BUSY: ReadonlySet<string> = new Set(['connecting', 'running']);
-
-function countryOptions(countries: CountBy[] | null): Option[] {
-  if (!countries) {
-    return FALLBACK_COUNTRIES.map((code) => ({
-      value: code,
-      label: `${countryName(code)} (${code})`,
-      group: 'Countries',
-    }));
-  }
-  return countries.map(({ key, count }) => ({
-    value: key,
-    label: `${countryName(key)} (${key})`,
-    hint: count.toLocaleString('en'),
-    group: 'Countries in the dataset',
-  }));
-}
+const COUNTRY_OPTIONS: Option[] = FALLBACK_COUNTRIES.map((code) => ({
+  value: code,
+  label: `${countryName(code)} (${code})`,
+  group: 'Countries',
+}));
 
 /** Page 1: the search form and the live stream of the run it starts. */
 export function SearchPage() {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const runParam = params.get('run');
-
   const [input, setInput] = useState<RunInput>(DEFAULT_INPUT);
-  // The run the page shows: `?run=` once its report has loaded.
-  const [runId, setRunId] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
-  const [countries, setCountries] = useState<Option[]>(() =>
-    countryOptions(null),
-  );
-  // The run this page started, so only that one opens its map by itself.
-  const startedHere = useRef<string | null>(null);
-  const activeId = useRef<string | null>(null);
+  const { state, start, reset } = useRun();
   const toastedFailure = useRef<string | null>(null);
+  const busy = state.status === 'connecting' || state.status === 'running';
 
   useEffect(() => {
-    fetchMapFilterOptions()
-      .then((options) => setCountries(countryOptions(options.countries)))
-      .catch(() => {
-        // Keep the fallback list; the form still works without the dataset.
-      });
-  }, []);
+    if (state.status !== 'failed' || !state.error) return;
+    const key = `${state.run?.runId ?? 'none'}:${state.error}`;
+    if (toastedFailure.current === key) return;
+    toastedFailure.current = key;
+    toast.error(
+      state.error === 'Failed to fetch'
+        ? 'Could not reach the API server'
+        : state.error,
+    );
+  }, [state.status, state.error, state.run?.runId]);
 
-  // `?run=<id>` keeps a reload or a Back press on the run it shows.
-  useEffect(() => {
-    if (!runParam) {
-      activeId.current = null;
-      setRunId(null);
-      return;
-    }
-    if (runParam === activeId.current) return;
-    const controller = new AbortController();
-    fetchRunReport(runParam, controller.signal)
-      .then((report) => {
-        activeId.current = runParam;
-        setInput(report.input);
-        setRunId(runParam);
-      })
-      .catch((err: Error) => {
-        if (err.name === 'AbortError') return;
-        toast.error(`Could not open run ${runParam}: ${err.message}`);
-        setParams({}, { replace: true });
-      });
-    return () => controller.abort();
-  }, [runParam, setParams]);
-
-  const stream = useRunStream(runId);
-  const autoOpen =
-    stream.status === 'finished' &&
-    runId !== null &&
-    startedHere.current === runId;
-
-  useEffect(() => {
-    if (!autoOpen || !runId) return;
-    const timer = setTimeout(() => navigate(`/runs/${runId}`), 900);
-    return () => clearTimeout(timer);
-  }, [autoOpen, runId, navigate]);
-
-  useEffect(() => {
-    if (stream.status !== 'failed' || !runId) return;
-    if (toastedFailure.current === runId) return;
-    toastedFailure.current = runId;
-    toast.error(stream.error ?? 'The run failed');
-  }, [stream.status, stream.error, runId]);
-
-  const start = async () => {
-    const clean: RunInput = {
-      ...input,
-      supplier: input.supplier.trim(),
-      product: input.product.trim(),
-    };
-    setStarting(true);
-    try {
-      const id = await createRun(clean);
-      startedHere.current = id;
-      activeId.current = id;
-      setInput(clean);
-      setRunId(id);
-      setParams({ run: id });
-    } catch (err) {
-      toast.error(
-        err instanceof TypeError
-          ? 'Could not reach the API server'
-          : (err as Error).message,
-      );
-    } finally {
-      setStarting(false);
-    }
-  };
-
-  const newSearch = () => {
-    startedHere.current = null;
-    setParams({});
-  };
+  const runId = state.run?.runId;
+  const researchStep = state.steps.find((s) => s.id === 'research');
+  // Cards wait for research only until the Researcher step ends.
+  const researching =
+    busy &&
+    researchStep?.status !== 'done' &&
+    researchStep?.status !== 'skipped';
 
   return (
     <div className="relative min-h-screen">
@@ -151,8 +67,9 @@ export function SearchPage() {
             See the tender before it drops
           </h1>
           <p className="max-w-2xl text-muted-foreground">
-            Find a dated public signal, freeze a forecast, then check it against
-            the tender that was actually published.
+            Generate hypotheses, find dated public signals X before C, freeze a
+            forecast Y′, then check it against the tender Y that was actually
+            published.
           </p>
         </header>
 
@@ -160,19 +77,29 @@ export function SearchPage() {
           <RunForm
             value={input}
             onChange={setInput}
-            onSubmit={start}
-            locked={starting || BUSY.has(stream.status)}
-            starting={starting}
-            countryOptions={countries}
+            onSubmit={() =>
+              start({ ...input, domain: input.domain.trim() }).catch(
+                (err: Error) => toast.error(err.message),
+              )
+            }
+            onStop={reset}
+            busy={busy}
+            countryOptions={COUNTRY_OPTIONS}
           />
-          <RunStream
-            state={stream}
-            runId={runId}
-            mock={MOCK_RUNS}
-            openingResults={autoOpen}
-            onOpenResults={() => runId && navigate(`/runs/${runId}`)}
-            onNewSearch={newSearch}
-          />
+          <div className="flex min-w-0 flex-col gap-6">
+            <RunStream
+              state={state}
+              onOpenReport={() => runId && navigate(`/runs/${runId}`)}
+              onNewSearch={reset}
+            />
+            <RunResults
+              hypotheses={state.hypotheses}
+              research={state.research}
+              forecasts={state.forecasts}
+              validations={state.validations}
+              researching={researching}
+            />
+          </div>
         </div>
       </main>
     </div>
