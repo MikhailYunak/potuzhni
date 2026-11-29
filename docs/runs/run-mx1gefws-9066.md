@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | CPV 45 · Construction work | — | Finland | 2026-05-01 | 2026-11-29 06:24 UTC | $0.0304 |
 
-**Pipeline:** 19 hypotheses → 8 researched → 4 kept → 7 signals X → 7 forecasts Y′ (frozen) → 1 hit · 0 early · 1 late · 5 no match · 0 due before C.
+**Pipeline:** 19 hypotheses → 8 researched → 4 kept → 7 signals X → 7 forecasts Y′ (frozen) → 1 hit · 0 early · 1 late · 5 no match · 0 due before C · 0 not due yet.
 
 Rules: signals X are published before C (checked by code against the source); forecasts are saved before any tender after C is read; Y is the first public notice of the matching project (TED or the dataset) after C.
 
@@ -20,6 +20,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:48 UTC): Finnish Transport Infrastructure Agency (Väylävirasto) will tender “Construction works for the improvement of Main Road 9 between Tampere and Orivesi (road and motorway construction, bridges, drainage)”
   - Y′ = 2025-11-20 + 150 d (expert median) − 30 d (Budget authority of about €109M proposed in the 2026 budget amendment) = **2026-03-20**, interval 2026-01-04 … 2026-06-03, confidence 23%
   - CPV 45233000, 45221100 · Y searched by “Tampere-Orivesi”, “Valtatie 9”, “Orivesi”
+  - Place: Tampere, Tampere sub-region, Pirkanmaa (city, geocoded from “Tampere”, 61.4978, 23.7616)
 - **Real tender Y:** ✅ Hit: [ted:325820-2026](https://ted.europa.eu/en/notice/-/detail/325820-2026) (prior information notice), 2026-05-12, Väylävirasto; Tampereen kaupunki; Kangasala: “Finland – Construction work – Vt 9 Tampere-Orivesi 1. vaihe: markkinainfo”
   - Error y − Y′ = +53 days · lead from X: 173 days
   - Judge: The PIN dated 2026-05-12 from Väylävirasto and Tampere/Kangasala announces the Vt 9 Tampere-Orivesi 1. vaihe construction contract, the earliest notice for that project and within the forecast window, while the later call ted:654170-2026 is the same project.
@@ -34,6 +35,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:49 UTC): Finnish Transport Infrastructure Agency (Väylävirasto) will tender “Main Road 4 Vestonmäki–Toivakka road construction works, including bridge and drainage works, tendered in stages”
   - Y′ = 2025-11-20 + 150 d (expert median) + 0 d (Budget authority of EUR 18M and appropriation of EUR 2M proposed for 2026 (budget proposal, not yet enacted as of signal date)) = **2026-04-19**, interval 2026-02-03 … 2026-07-03, confidence 14%
   - CPV 45233200, 45233140 · Y searched by “Vestonmäki”, “Toivakka”, “Valtatie 4”
+  - Place: Central Finland, Mainland Finland, Finland (region, geocoded from “Central Finland”, 62.6094, 25.5795)
 - **Real tender Y:** 🟡 Late: [ted:571615-2026](https://ted.europa.eu/en/notice/-/detail/571615-2026) (call for competition), 2026-08-18, Väylävirasto: “Finland – Works for complete or part construction and civil engineering work – Vt 4 Vestonmäen kohta, Joutsa ja Toivakka, ST-urakka, osallistumispyyntö”
   - Error y − Y′ = +121 days · lead from X: 271 days
   - Judge: Same buyer (Väylävirasto) and same project, the Vt 4 Vestonmäki (Joutsa/Toivakka) road construction contract, though the notice date of 2026-08-18 falls after the forecast window.
@@ -50,6 +52,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:50 UTC): Kirkkonummen kunta will tender “Construction of a new daycare (päiväkoti) in the Masala area of Kirkkonummi, about EUR 9.9M”
   - Y′ = 2025-11-18 + 150 d (expert median) = **2026-04-17**, interval 2026-02-01 … 2026-07-01, confidence 19%
   - CPV 45214000, 45215200 · Y searched by “Masala”, “päiväkoti”, “Kirkkonummi”
+  - Place: Kirkkonummi, Helsinki sub-region, Uusimaa (city, geocoded from “Kirkkonummi”, 60.1217, 24.4406)
 - **Real tender Y:** — No match
   - Judge: None of the notices is the Masala daycare (päiväkoti) construction tender; the construction notices are for Rajakummun hautausmaan huoltorakennus and Pappilan works by Kirkkonummen seurakuntayhtymä (a different buyer), and the Kirkkonummen kunta notices concern IT services.
 
@@ -63,6 +66,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:50 UTC): Keravan kaupunki will tender “Street, park and utility network construction works for the Eteläisen Jokilaakson residential district in Kerava”
   - Y′ = 2026-03-18 + 270 d (expert median) = **2026-12-13**, interval 2026-08-15 … 2027-04-12, confidence 15%
   - CPV 45233000, 45231300, 45112710 · Y searched by “Eteläisen Jokilaakson”, “Asemanseutu”, “Kerava”
+  - Place: Kerava, Helsinki sub-region, Uusimaa (city, geocoded from “Kerava”, 60.4032, 25.1012)
 - **Real tender Y:** — No match
   - Judge: None of the notices is a street, park or utility network construction tender by Keravan kaupunki for the Eteläisen Jokilaakson district; the Keravan city notices concern consultancy frameworks, water-supply materials and similar, not the forecast construction works.
 
@@ -74,6 +78,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:51 UTC): Naantalin kaupunki (Naantali city) will tender “Street, park and underground utility network construction and earthworks for the Naantali Aurinkotuuli residential district, following the allocation of residential plots”
   - Y′ = 2025-09-15 + 210 d (expert median) − 30 d (Stated allocation decision date of 3.11.2025 at the Naantali city board, which is earlier than the typical allocation-to-tender interval) = **2026-03-14**, interval 2025-12-14 … 2026-06-12, confidence 11%
   - CPV 45233000, 45231300 · Y searched by “Aurinkotuuli”, “Pyrstötähti”
+  - Place: Naantali, Turku sub-region, Southwest Finland (city, geocoded from “Naantali”, 60.4689, 22.0291)
 - **Real tender Y:** — No match
   - Judge: None of the notices is from Naantalin kaupunki for the Aurinkotuuli residential district street, park and utility construction; the only Naantali notices are a Luonnonmaa family house extension and framework construction tenders, which are different projects.
 
@@ -87,6 +92,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:48 UTC): Finnish Transport Infrastructure Agency (Väylävirasto) will tender “Construction works for the improvement of Main Road 9 between Tampere and Orivesi (road and motorway construction, bridges, drainage)”
   - Y′ = 2025-11-20 + 150 d (expert median) − 30 d (Budget authority of about €109M proposed in the 2026 budget amendment) = **2026-03-20**, interval 2026-01-04 … 2026-06-03, confidence 23%
   - CPV 45233000, 45221100 · Y searched by “Tampere-Orivesi”, “Valtatie 9”, “Orivesi”
+  - Place: Tampere, Tampere sub-region, Pirkanmaa (city, geocoded from “Tampere”, 61.4978, 23.7616)
 - **Real tender Y:** ✅ Hit: [ted:325820-2026](https://ted.europa.eu/en/notice/-/detail/325820-2026) (prior information notice), 2026-05-12, Väylävirasto; Tampereen kaupunki; Kangasala: “Finland – Construction work – Vt 9 Tampere-Orivesi 1. vaihe: markkinainfo”
   - Error y − Y′ = +53 days · lead from X: 173 days
   - Judge: The PIN dated 2026-05-12 from Väylävirasto and Tampere/Kangasala announces the Vt 9 Tampere-Orivesi 1. vaihe construction contract, the earliest notice for that project and within the forecast window, while the later call ted:654170-2026 is the same project.
@@ -99,6 +105,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:49 UTC): Finnish Transport Infrastructure Agency (Väylävirasto) will tender “Main Road 4 Vestonmäki–Toivakka road construction works, including bridge and drainage works, tendered in stages”
   - Y′ = 2025-11-20 + 150 d (expert median) + 0 d (Budget authority of EUR 18M and appropriation of EUR 2M proposed for 2026 (budget proposal, not yet enacted as of signal date)) = **2026-04-19**, interval 2026-02-03 … 2026-07-03, confidence 14%
   - CPV 45233200, 45233140 · Y searched by “Vestonmäki”, “Toivakka”, “Valtatie 4”
+  - Place: Central Finland, Mainland Finland, Finland (region, geocoded from “Central Finland”, 62.6094, 25.5795)
 - **Real tender Y:** 🟡 Late: [ted:571615-2026](https://ted.europa.eu/en/notice/-/detail/571615-2026) (call for competition), 2026-08-18, Väylävirasto: “Finland – Works for complete or part construction and civil engineering work – Vt 4 Vestonmäen kohta, Joutsa ja Toivakka, ST-urakka, osallistumispyyntö”
   - Error y − Y′ = +121 days · lead from X: 271 days
   - Judge: Same buyer (Väylävirasto) and same project, the Vt 4 Vestonmäki (Joutsa/Toivakka) road construction contract, though the notice date of 2026-08-18 falls after the forecast window.
@@ -113,6 +120,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:52 UTC): Fingrid Oyj will tender “Overhead transmission line and substation construction works for the Siuntio grid project after the EIA procedure”
   - Y′ = 2025-11-05 + 150 d (expert median) + 75 d (EIA procedure ongoing (2025-2026); Fingrid decision on further design and construction only after EIA) = **2026-06-18**, interval 2026-04-04 … 2026-09-01, confidence 12%
   - CPV 45231000, 45231300 · Y searched by “Siuntio”, “Fingrid”
+  - Place: Siuntio, Helsinki sub-region, Uusimaa (city, geocoded from “Siuntio”, 60.1390, 24.2265)
 - **Real tender Y:** — No match
   - Judge: None of the Fingrid notices clearly covers the Siuntio overhead line and substation project; the visible candidates are unrelated sites (Kangasala, Pikkumuola, Hirvisuo, Arkkukallio, Satakunta) or different subjects.
 
@@ -124,6 +132,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:25:55 UTC): Fingrid Oyj will tender “Construction of the Lieto-Raisio 400+110 kV overhead transmission line and associated substation works”
   - Y′ = 2025-10-16 + 180 d (expert median) = **2026-04-14**, interval 2026-01-14 … 2026-07-13, confidence 11%
   - CPV 45231000, 45232000 · Y searched by “Lieto-Raisio”, “Liedon”, “Raision sähköasema”
+  - Place: Lieto, Turku sub-region, Southwest Finland (city, geocoded from “Lieto”, 60.5055, 22.4584)
 - **Real tender Y:** — No match
   - Judge: None of the Fingrid notices concern the Lieto-Raisio 400+110 kV overhead line; they cover other substations, synchronous compensators, an SVC renewal and a storage building, and the remaining notices come from other buyers.
 

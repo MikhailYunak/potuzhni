@@ -46,6 +46,10 @@ const report = await runPipeline(input, {
     console.log(
       `  ${v.forecastId} ${v.verdict}${v.notice ? ` ${v.notice.date} ${v.notice.buyer}: ${v.notice.title} (${v.errorDays} d)` : ''} · ${v.reason}`,
     ),
+  place: (p) =>
+    console.log(
+      `  ${p.forecastId} ${p.precision} "${p.query}" → ${p.label} (${p.lat.toFixed(3)}, ${p.lon.toFixed(3)})`,
+    ),
 });
 console.log(`\nSaved ${config.paths.runsDir}/${report.runId}.json`);
 process.exit(report.status === 'finished' ? 0 : 1);

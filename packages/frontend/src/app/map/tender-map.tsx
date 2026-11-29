@@ -1,12 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import MapGL, {
   AttributionControl,
   Layer,
@@ -15,13 +8,8 @@ import MapGL, {
   NavigationControl,
   Source,
 } from 'react-map-gl/maplibre';
-import { toast } from 'sonner';
-import {
-  fetchScopedTenders,
-  type MapTender,
-  type ScopedTenderResult,
-  type TenderScope,
-} from '@/lib/map-api';
+import { type ResultPoint, VERDICT_COLORS } from '@/lib/runs/result-points';
+import { VERDICT_LABELS } from '@/lib/runs/steps';
 import { TenderSidebar } from './tender-sidebar';
 import { TenderTooltip } from './tender-tooltip';
 
@@ -29,129 +17,58 @@ import { TenderTooltip } from './tender-tooltip';
 const MAP_STYLE =
   'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
-interface ViewState {
-  longitude: number;
-  latitude: number;
-  zoom: number;
-}
-
-// Where a single-country run opens. Helsinki is nudged north so the
-// Helsinki-Uusimaa region point (north of the city) is not under the top bar.
-const COUNTRY_VIEWS: Record<string, ViewState> = {
-  FI: { longitude: 24.9, latitude: 60.26, zoom: 9 },
-  SE: { longitude: 18.07, latitude: 59.4, zoom: 7 },
-  DE: { longitude: 10.45, latitude: 51.2, zoom: 5.4 },
-};
-const EUROPE: ViewState = { longitude: 15, latitude: 54, zoom: 3.6 };
-
-// Point colour checked for contrast on the basemap's land (#0e0e0e) and water (#2c353c).
-const POINT_COLOR = '#9a77f7';
+const EUROPE = { longitude: 15, latitude: 58, zoom: 3.6 };
 const MAP_SURFACE = '#0e0e0e';
 const SELECTED_RING = '#ece6f5';
-const HIT_LAYER = 'tender-hit';
+const HIT_LAYER = 'forecast-hit';
 
-export interface MapStats {
-  shown: number;
-  /** Matches in view, or null when unknown. */
-  total: number | null;
-  loading: boolean;
-}
+const verdictOf = (p: ResultPoint) => p.validation?.verdict ?? 'pending';
 
-interface TenderMapProps {
-  /** Keep the object stable (useMemo): a new one reloads the points. */
-  scope: TenderScope;
-  /** Rendered at the top of the map, e.g. the run bar. */
-  overlay: (stats: MapStats) => ReactNode;
+function toFeature(p: ResultPoint) {
+  return {
+    type: 'Feature' as const,
+    properties: {
+      id: p.id,
+      color: VERDICT_COLORS[verdictOf(p)],
+      precision: p.place.precision,
+    },
+    geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] },
+  };
 }
 
 interface HoverState {
-  tender: MapTender;
+  point: ResultPoint;
   x: number;
   y: number;
 }
 
-function toFeature(t: MapTender) {
-  return {
-    type: 'Feature' as const,
-    properties: { id: t.id },
-    geometry: { type: 'Point' as const, coordinates: [t.lon, t.lat] },
-  };
+interface TenderMapProps {
+  points: ResultPoint[];
+  /** The selected forecast: its sidebar is open and the map flies to it. */
+  selectedId: string | null;
+  onSelect: (forecastId: string | null) => void;
 }
 
-function initialView(scope: TenderScope): ViewState {
-  const [only, ...rest] = scope.countries;
-  return (only && rest.length === 0 && COUNTRY_VIEWS[only]) || EUROPE;
-}
-
-export function TenderMap({ scope, overlay }: TenderMapProps) {
+/** The run's forecasts on the map, coloured by verdict. */
+export function TenderMap({ points, selectedId, onSelect }: TenderMapProps) {
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const requestRef = useRef<AbortController | null>(null);
-
-  const [result, setResult] = useState<ScopedTenderResult | null>(null);
-  const [loading, setLoading] = useState(false);
   const [hover, setHover] = useState<HoverState | null>(null);
-  const [selected, setSelected] = useState<MapTender | null>(null);
-  const [startView] = useState(() => initialView(scope));
+  const fitted = useRef(false);
 
-  // Loads the top tenders for the visible area. The backend caps each request
-  // at 150, so zooming in shows more points in that place.
-  const refresh = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const b = map.getBounds();
-    const bounds = {
-      west: Math.max(-180, b.getWest()),
-      south: Math.max(-90, b.getSouth()),
-      east: Math.min(180, b.getEast()),
-      north: Math.min(90, b.getNorth()),
-    };
+  const byId = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
+  const selected = selectedId ? (byId.get(selectedId) ?? null) : null;
 
-    requestRef.current?.abort();
-    const controller = new AbortController();
-    requestRef.current = controller;
-    setLoading(true);
-    fetchScopedTenders(bounds, scope, controller.signal)
-      .then(setResult)
-      .catch((err: Error) => {
-        if (err.name === 'AbortError') return;
-        toast.error(`Could not load tenders: ${err.message}`, {
-          id: 'map-tenders',
-        });
-      })
-      .finally(() => {
-        if (requestRef.current === controller) setLoading(false);
-      });
-  }, [scope]);
-
-  // Reload when the scope changes (the first load runs from onLoad).
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelected(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  const byId = useMemo(
-    () => new Map((result?.items ?? []).map((t) => [t.id, t])),
-    [result],
-  );
-
-  // Highest priority last, so it is drawn on top.
-  const points = useMemo(
-    () => ({
+  // Matched tenders last, so they are drawn on top.
+  const features = useMemo(() => {
+    const order = (p: ResultPoint) => (p.validation?.notice ? 1 : 0);
+    return {
       type: 'FeatureCollection' as const,
-      features: [...(result?.items ?? [])].reverse().map(toFeature),
-    }),
-    [result],
-  );
+      features: [...points].sort((a, b) => order(a) - order(b)).map(toFeature),
+    };
+  }, [points]);
 
-  const selectedPoint = useMemo(
+  const selectedFeature = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
       features: selected ? [toFeature(selected)] : [],
@@ -159,32 +76,61 @@ export function TenderMap({ scope, overlay }: TenderMapProps) {
     [selected],
   );
 
-  const tenderAt = (e: MapLayerMouseEvent) => {
+  // Show every point once they are known.
+  const fit = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !points.length || fitted.current) return;
+    fitted.current = true;
+    const lons = points.map((p) => p.lon);
+    const lats = points.map((p) => p.lat);
+    map.fitBounds(
+      [
+        [Math.min(...lons), Math.min(...lats)],
+        [Math.max(...lons), Math.max(...lats)],
+      ],
+      { padding: 60, maxZoom: 8, duration: 0 },
+    );
+  }, [points]);
+
+  useEffect(() => {
+    fit();
+  }, [fit]);
+
+  // Fly to a forecast picked in the list.
+  useEffect(() => {
+    if (!selected) return;
+    mapRef.current?.flyTo({
+      center: [selected.lon, selected.lat],
+      zoom: Math.max(mapRef.current.getZoom(), 7),
+      duration: 800,
+    });
+  }, [selected]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onSelect(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onSelect]);
+
+  const pointAt = (e: MapLayerMouseEvent) => {
     const id = e.features?.[0]?.properties?.id as string | undefined;
     return id ? byId.get(id) : undefined;
   };
 
-  const onMouseMove = (e: MapLayerMouseEvent) => {
-    const tender = tenderAt(e);
-    setHover(tender ? { tender, x: e.point.x, y: e.point.y } : null);
-  };
-
-  const onClick = (e: MapLayerMouseEvent) => {
-    setSelected(tenderAt(e) ?? null);
-  };
-
-  const stats: MapStats = {
-    shown: result?.items.length ?? 0,
-    total: result?.total ?? null,
-    loading,
-  };
+  const counts = new Map<string, number>();
+  for (const p of points) {
+    const v = verdictOf(p);
+    counts.set(v, (counts.get(v) ?? 0) + 1);
+  }
 
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden">
       <MapGL
         ref={mapRef}
-        initialViewState={startView}
-        minZoom={3}
+        initialViewState={EUROPE}
+        minZoom={2.5}
         maxZoom={13}
         mapStyle={MAP_STYLE}
         dragRotate={false}
@@ -192,43 +138,66 @@ export function TenderMap({ scope, overlay }: TenderMapProps) {
         attributionControl={false}
         interactiveLayerIds={[HIT_LAYER]}
         cursor={hover ? 'pointer' : undefined}
-        onLoad={refresh}
+        onLoad={fit}
         onMoveStart={() => setHover(null)}
-        onMoveEnd={refresh}
-        onMouseMove={onMouseMove}
+        onMouseMove={(e) => {
+          const point = pointAt(e);
+          setHover(point ? { point, x: e.point.x, y: e.point.y } : null);
+        }}
         onMouseLeave={() => setHover(null)}
-        onClick={onClick}
+        onClick={(e) => onSelect(pointAt(e)?.id ?? null)}
       >
-        <Source id="tenders" type="geojson" data={points}>
+        <Source id="forecasts" type="geojson" data={features}>
           {/* Invisible, larger circles: the hover/click target is bigger than the dot. */}
           <Layer
             id={HIT_LAYER}
             type="circle"
-            paint={{ 'circle-radius': 12, 'circle-opacity': 0 }}
+            paint={{ 'circle-radius': 14, 'circle-opacity': 0 }}
+          />
+          {/* Approximate places (region or country): a soft halo. */}
+          <Layer
+            id="forecast-halo"
+            type="circle"
+            filter={[
+              'in',
+              ['get', 'precision'],
+              ['literal', ['region', 'country']],
+            ]}
+            paint={{
+              'circle-radius': [
+                'match',
+                ['get', 'precision'],
+                'country',
+                26,
+                18,
+              ],
+              'circle-color': ['get', 'color'],
+              'circle-opacity': 0.18,
+            }}
           />
           <Layer
-            id="tender-points"
+            id="forecast-points"
             type="circle"
             paint={{
               'circle-radius': [
                 'case',
-                ['==', ['get', 'id'], hover?.tender.id ?? ''],
-                7,
-                5,
+                ['==', ['get', 'id'], hover?.point.id ?? ''],
+                8,
+                6,
               ],
-              'circle-color': POINT_COLOR,
+              'circle-color': ['get', 'color'],
               'circle-stroke-color': MAP_SURFACE,
               'circle-stroke-width': 2,
             }}
           />
         </Source>
-        <Source id="selected-tender" type="geojson" data={selectedPoint}>
+        <Source id="selected-forecast" type="geojson" data={selectedFeature}>
           <Layer
-            id="selected-tender-point"
+            id="selected-forecast-point"
             type="circle"
             paint={{
-              'circle-radius': 8,
-              'circle-color': POINT_COLOR,
+              'circle-radius': 9,
+              'circle-color': ['get', 'color'],
               'circle-stroke-color': SELECTED_RING,
               'circle-stroke-width': 2.5,
             }}
@@ -238,22 +207,37 @@ export function TenderMap({ scope, overlay }: TenderMapProps) {
         <AttributionControl position="bottom-left" compact />
       </MapGL>
 
+      {/* Legend */}
       <div
-        className="pointer-events-none absolute top-0 left-0 z-10 flex flex-col gap-2 p-3"
-        style={{ right: selected ? '28rem' : 0 }}
+        className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-2 rounded-md border border-border bg-card/90 px-3 py-2 text-xs"
+        style={{ maxWidth: selected ? 'calc(100% - 30rem)' : undefined }}
       >
-        {overlay(stats)}
-        {!loading && result && result.items.length === 0 && (
-          <p className="self-start rounded-md border border-border bg-card/90 px-3 py-2 text-sm text-muted-foreground">
-            No tenders in this run's scope in this area. Zoom out or move the
-            map.
-          </p>
+        {points.length === 0 ? (
+          <span className="text-muted-foreground">
+            No forecasts on the map yet.
+          </span>
+        ) : (
+          [...counts].map(([verdict, count]) => (
+            <span key={verdict} className="flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-full"
+                style={{
+                  background:
+                    VERDICT_COLORS[verdict as keyof typeof VERDICT_COLORS],
+                }}
+              />
+              {verdict === 'pending'
+                ? 'Not validated'
+                : VERDICT_LABELS[verdict as keyof typeof VERDICT_LABELS]}{' '}
+              · {count}
+            </span>
+          ))
         )}
       </div>
 
       {hover && (
         <TenderTooltip
-          tender={hover.tender}
+          point={hover.point}
           x={hover.x}
           y={hover.y}
           containerWidth={containerRef.current?.clientWidth ?? 0}
@@ -261,7 +245,7 @@ export function TenderMap({ scope, overlay }: TenderMapProps) {
       )}
 
       {selected && (
-        <TenderSidebar tender={selected} onClose={() => setSelected(null)} />
+        <TenderSidebar point={selected} onClose={() => onSelect(null)} />
       )}
     </div>
   );

@@ -1,12 +1,14 @@
 import { cpvDivisionName, type RunReport } from '@org/contracts';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { countryName } from '@/lib/countries';
+import { resultPoints } from '@/lib/runs/result-points';
 import { fetchRunReport } from '@/lib/runs/runs-api';
+import { TenderMap } from '../map/tender-map';
 import { Eyebrow, RunResults } from './run-results';
 
 function Centered({ children }: { children: ReactNode }) {
@@ -31,6 +33,8 @@ export function RunPage() {
   const { id = '' } = useParams();
   const [report, setReport] = useState<RunReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const points = useMemo(() => (report ? resultPoints(report) : []), [report]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,48 +95,63 @@ export function RunPage() {
 
   const { input } = report;
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-4">
-        {back}
-        <div className="flex flex-col gap-1">
-          <span className="font-mono text-xs uppercase tracking-widest text-accent">
-            POTUZHNI · Run report
-          </span>
-          <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">
-            {cpvDivisionName(input.cpvPrefix) ?? `CPV ${input.cpvPrefix}`}
-            {input.domain && (
-              <span className="text-muted-foreground">· {input.domain}</span>
-            )}
-            <Badge variant="outline">{report.status}</Badge>
-          </h1>
-        </div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-          <Fact label="Sphere">CPV {input.cpvPrefix}</Fact>
-          <Fact label="Countries">
-            {input.countries.map(countryName).join(', ')}
-          </Fact>
-          <Fact label="As-of date C">
-            <span className="font-mono">{input.asOf}</span>
-          </Fact>
-          <Fact label="Cost">
-            <span className="font-mono">${report.costUsd.toFixed(4)}</span>
-          </Fact>
-        </div>
-        {report.error && (
-          <p className="text-sm text-destructive">{report.error}</p>
-        )}
-        <p className="font-mono text-xs text-muted-foreground">
-          {report.runId} · started{' '}
-          {report.startedAt.slice(0, 16).replace('T', ' ')} UTC
-        </p>
-      </header>
-      <RunResults
-        hypotheses={report.hypotheses}
-        research={report.research}
-        forecasts={report.forecasts}
-        validations={report.validations}
-        researching={report.status === 'running'}
-      />
-    </main>
+    <div className="flex flex-col lg:h-screen lg:flex-row">
+      <main className="flex w-full flex-col gap-6 px-4 py-8 sm:px-6 lg:w-1/2 lg:max-w-3xl lg:overflow-y-auto">
+        <header className="flex flex-col gap-4">
+          {back}
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-xs uppercase tracking-widest text-accent">
+              POTUZHNI · Run report
+            </span>
+            <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">
+              {cpvDivisionName(input.cpvPrefix) ?? `CPV ${input.cpvPrefix}`}
+              {input.domain && (
+                <span className="text-muted-foreground">· {input.domain}</span>
+              )}
+              <Badge variant="outline">{report.status}</Badge>
+            </h1>
+          </div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+            <Fact label="Sphere">CPV {input.cpvPrefix}</Fact>
+            <Fact label="Countries">
+              {input.countries.map(countryName).join(', ')}
+            </Fact>
+            <Fact label="As-of date C">
+              <span className="font-mono">{input.asOf}</span>
+            </Fact>
+            <Fact label="Cost">
+              <span className="font-mono">${report.costUsd.toFixed(4)}</span>
+            </Fact>
+          </div>
+          {report.error && (
+            <p className="text-sm text-destructive">{report.error}</p>
+          )}
+          <p className="font-mono text-xs text-muted-foreground">
+            {report.runId} · started{' '}
+            {report.startedAt.slice(0, 16).replace('T', ' ')} UTC
+          </p>
+        </header>
+        <RunResults
+          hypotheses={report.hypotheses}
+          research={report.research}
+          forecasts={report.forecasts}
+          validations={report.validations}
+          places={report.places}
+          researching={report.status === 'running'}
+          selectedId={selectedId}
+          onLocate={setSelectedId}
+        />
+      </main>
+      <section
+        aria-label="Map of the forecasts"
+        className="h-[60vh] min-h-0 flex-1 border-border lg:h-auto lg:border-l"
+      >
+        <TenderMap
+          points={points}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+        />
+      </section>
+    </div>
   );
 }

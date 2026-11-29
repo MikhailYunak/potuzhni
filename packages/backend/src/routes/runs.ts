@@ -48,6 +48,8 @@ function streamEmitter(writer: UIMessageStreamWriter<RunMessage>): RunEmitter {
         id: `validation-${data.forecastId}`,
         data,
       }),
+    place: (data) =>
+      write({ type: 'data-place', id: `place-${data.forecastId}`, data }),
   };
 }
 

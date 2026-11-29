@@ -19,6 +19,7 @@ const FIELDS = [
   'buyer-name',
   'classification-cpv',
   'description-proc',
+  'buyer-city',
 ];
 
 // TED uses ISO 3166 alpha-3 country codes.
@@ -123,6 +124,14 @@ function text(value: unknown): string {
   return String((Array.isArray(v) ? v[0] : v) ?? '');
 }
 
+/** The first value of an i18n list field ({ mul: ["Tampere", …] }). */
+function firstText(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null;
+  const list = Object.values(value as Record<string, unknown>)[0];
+  const first = Array.isArray(list) ? list[0] : list;
+  return typeof first === 'string' && first.trim() ? first.trim() : null;
+}
+
 function toNotice(raw: Raw): TenderNotice | null {
   const number = String(raw['publication-number'] ?? '');
   const date = String(raw['publication-date'] ?? '').slice(0, 10);
@@ -144,6 +153,7 @@ function toNotice(raw: Raw): TenderNotice | null {
     date,
     url: `https://ted.europa.eu/en/notice/-/detail/${number}`,
     cpv: [...new Set(cpv.map((c) => c.slice(0, 8)))],
+    city: firstText(raw['buyer-city']),
     description: text(raw['description-proc']).slice(0, 400),
   };
 }

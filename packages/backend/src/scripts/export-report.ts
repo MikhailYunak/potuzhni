@@ -9,6 +9,7 @@ import {
   cpvDivisionName,
   type Forecast,
   type Hypothesis,
+  type MapPlace,
   type Research,
   type RunReport,
   type Signal,
@@ -46,6 +47,8 @@ function formula(f: Forecast): string {
   return `${f.signalDate} + ${f.baseDelayDays} d (${basis})${adjustments} = **${f.date}**`;
 }
 
+let places = new Map<string, MapPlace>();
+
 function chainBlock(
   h: Hypothesis,
   r: Research | undefined,
@@ -70,6 +73,12 @@ function chainBlock(
       `  - Y′ = ${formula(f)}, interval ${f.from} … ${f.to}, confidence ${pct(f.confidence)}`,
       `  - CPV ${f.cpv.join(', ') || '—'}${f.keywords.length ? ` · Y searched by “${f.keywords.join('”, “')}”` : ''}`,
     );
+    const place = places.get(f.id);
+    if (place) {
+      lines.push(
+        `  - Place: ${place.label} (${place.precision}, geocoded from “${place.query}”, ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)})`,
+      );
+    }
   }
   if (v) {
     const n = v.notice;
@@ -91,6 +100,7 @@ const daysBetween = (a: string, b: string) =>
 
 function render(report: RunReport): string {
   const { input } = report;
+  places = new Map(report.places.map((p) => [p.forecastId, p]));
   const research = new Map(report.research.map((r) => [r.hypothesisId, r]));
   const forecastBySignal = new Map(
     report.forecasts.map((f) => [f.signalId, f]),

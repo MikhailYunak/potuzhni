@@ -62,12 +62,16 @@ Notes:
 
 ## Screenshots
 
-| Live run | Finished run | Run report |
-|---|---|---|
-| ![Live run](../screenshots/1-live-run.png) | ![Finished run](../screenshots/2-run-finished.png) | ![Run report](../screenshots/3-report.png) |
+| Live run | Finished run | Run report | Map |
+|---|---|---|---|
+| ![Live run](../screenshots/1-live-run.png) | ![Finished run](../screenshots/2-run-finished.png) | ![Run report](../screenshots/3-report.png) | ![Map](../screenshots/4-map.png) |
 
 1. The run streams step by step (AI SDK UI message stream): the Generator's
    hypotheses appear first, then each researched one with its verdict.
 2. The finished run of run-mx1hrygd-1638, kept hypotheses only.
 3. The report of run-mx1gpgry-487c: the Padasjoki chain, signal X → frozen
    forecast Y′ with its formula → the real TED notice Y (hit, +17 days).
+4. The map of the same run: every forecast at its project's place, coloured by
+   verdict; "Show on map" flies to Padasjoki and opens the whole chain. Places
+   are geocoded from the names in the run (OpenStreetMap Nominatim, cached),
+   with the precision shown: site, city, approx. region or country only.

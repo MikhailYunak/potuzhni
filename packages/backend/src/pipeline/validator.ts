@@ -102,6 +102,16 @@ const JudgeSchema = z.object({
     .describe(
       'The id of the notice that is the predicted tender, or "" if none is.',
     ),
+  sameBuyer: z
+    .boolean()
+    .describe(
+      'True only if that notice is published by the forecast buyer or its own unit or company.',
+    ),
+  sameProject: z
+    .boolean()
+    .describe(
+      'True only if that notice buys for the same project or site as the forecast.',
+    ),
   reason: z.string().describe('One sentence.'),
 });
 
@@ -209,7 +219,12 @@ export async function validateForecast(
     maxOutputTokens: 600,
   });
 
-  const match = candidates.find((n) => n.id === result.output.noticeId.trim());
+  // Code, not the judge's wording, decides: a match needs both answers yes.
+  const { sameBuyer, sameProject } = result.output;
+  const match =
+    sameBuyer && sameProject
+      ? candidates.find((n) => n.id === result.output.noticeId.trim())
+      : undefined;
   if (!match) {
     return {
       validation: empty(result.output.reason),

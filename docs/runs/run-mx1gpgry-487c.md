@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | CPV 45 · Construction work | — | Finland | 2026-05-01 | 2026-11-29 06:32 UTC | $0.0310 |
 
-**Pipeline:** 20 hypotheses → 8 researched → 6 kept → 11 signals X → 11 forecasts Y′ (frozen) → 2 hit · 1 early · 0 late · 8 no match · 0 due before C.
+**Pipeline:** 20 hypotheses → 8 researched → 6 kept → 11 signals X → 11 forecasts Y′ (frozen) → 2 hit · 1 early · 0 late · 8 no match · 0 due before C · 0 not due yet.
 
 Rules: signals X are published before C (checked by code against the source); forecasts are saved before any tender after C is read; Y is the first public notice of the matching project (TED or the dataset) after C.
 
@@ -20,6 +20,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:05 UTC): Padasjoen kunta will tender “Pappilanmäen koulurakennuksen purkaminen ja uuden yhtenäiskoulu-, lukio- ja liikuntatilarakennuksen rakentaminen”
   - Y′ = 2026-03-18 + 150 d (expert median) + 30 d (Council approved 10 M€ cost estimate, detailed plans still to come) = **2026-09-14**, interval 2026-07-01 … 2026-11-28, confidence 22%
   - CPV 45214200, 45262000 · Y searched by “Pappilanmäki”, “Padasjoki”, “yhtenäiskoulu”
+  - Place: Padasjoki, Lahti sub-region, Päijät-Häme (city, geocoded from “Padasjoki”, 61.3513, 25.2786)
 - **Real tender Y:** ✅ Hit: [ted:FI:675031-2026](https://ted.europa.eu/en/notice/-/detail/675031-2026) (prior information notice), 2026-10-01, Padasjoen kunta: “Suomi – Rakennustyöt – Markkinavuoropuhelu/ Urakoitsija kartoitus /Padasjoen Polku /Pappilanmäen koulu”
   - Error y − Y′ = +17 days · lead from X: 197 days
   - Judge: The PIN from Padasjoen kunta concerns the new Pappilanmäen koulu under the same Padasjoen Polku project, and it falls within the forecast window, so it is the earliest matching public notice.
@@ -34,6 +35,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:09 UTC): Keski-Suomen hyvinvointialue (Keski-Suomi wellbeing services county) will tender “Construction of the new social and health centre (sotekeskus) in Jämsä, including building works and medical ventilation and gas systems”
   - Y′ = 2026-02-12 + 150 d (expert median) − 30 d (Loan funding authorised for the full project (over €34M, wholly loan-financed)) + 75 d (Design still at zoning-change stage and ministry approval still pending) + 60 d (Site is a leased former school plot from the city, not yet owned land) = **2026-09-25**, interval 2026-07-12 … 2026-12-09, confidence 22%
   - CPV 45215100, 45215110 · Y searched by “Jämsä”, “sotekeskus”, “Seppola”
+  - Place: Jämsä, Jämsä sub-region, Central Finland (city, geocoded from “Jämsä”, 61.8638, 25.1897)
 - **Real tender Y:** 🟡 Early: [ted:340804-2026](https://ted.europa.eu/en/notice/-/detail/340804-2026) (call for competition), 2026-05-19, Keski-Suomen hyvinvointialue/Tilapalvelut: “Finland – Construction work – Jämsän sosiaali- ja terveyskeskus, KVR-urakka”
   - Error y − Y′ = -129 days · lead from X: 96 days
   - Judge: The earliest notice from the same buyer (Keski-Suomen hyvinvointialue/Tilapalvelut) for the Jämsä social and health centre construction project is ted:340804-2026, published 2026-05-19, and the later ted:384395-2026 repeats the same project.
@@ -48,6 +50,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:13 UTC): Väylävirasto (Finnish Transport Infrastructure Agency) will tender “Construction works for the Liminka–Oulu railway double track”
   - Y′ = 2025-11-20 + 150 d (expert median) = **2026-04-19**, interval 2026-02-03 … 2026-07-03, confidence 12%
   - CPV 45234115, 45234000 · Y searched by “Liminka”, “Oulu”, “kaksoisraide”
+  - Place: Oulu, Oulu sub-region, North Ostrobothnia (city, geocoded from “Oulu region”, 65.0118, 25.4702)
 - **Real tender Y:** ✅ Hit: [ted:383178-2026](https://ted.europa.eu/en/notice/-/detail/383178-2026) (prior information notice), 2026-06-04, Väylävirasto: “Finland – Railway construction works – Kutsu markkinavuoropuheluun, Ratahanke Liminka-Oulu kaksoisraide”
   - Error y − Y′ = +46 days · lead from X: 196 days
   - Judge: This PIN from Väylävirasto announces market dialogue on the future design and construction contracts for the Liminka–Oulu double track, and it is the earliest notice for that project (dated 2026-06-04, before the 2026-09-08 call).
@@ -64,6 +67,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:05 UTC): Padasjoen kunta will tender “Pappilanmäen koulurakennuksen purkaminen ja uuden yhtenäiskoulu-, lukio- ja liikuntatilarakennuksen rakentaminen”
   - Y′ = 2026-03-18 + 150 d (expert median) + 30 d (Council approved 10 M€ cost estimate, detailed plans still to come) = **2026-09-14**, interval 2026-07-01 … 2026-11-28, confidence 22%
   - CPV 45214200, 45262000 · Y searched by “Pappilanmäki”, “Padasjoki”, “yhtenäiskoulu”
+  - Place: Padasjoki, Lahti sub-region, Päijät-Häme (city, geocoded from “Padasjoki”, 61.3513, 25.2786)
 - **Real tender Y:** ✅ Hit: [ted:FI:675031-2026](https://ted.europa.eu/en/notice/-/detail/675031-2026) (prior information notice), 2026-10-01, Padasjoen kunta: “Suomi – Rakennustyöt – Markkinavuoropuhelu/ Urakoitsija kartoitus /Padasjoen Polku /Pappilanmäen koulu”
   - Error y − Y′ = +17 days · lead from X: 197 days
   - Judge: The PIN from Padasjoen kunta concerns the new Pappilanmäen koulu under the same Padasjoen Polku project, and it falls within the forecast window, so it is the earliest matching public notice.
@@ -76,6 +80,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:05 UTC): Evijärven kunta will tender “Construction contract for new school and library building in Evijärvi (Keski-Pohjanmaa)”
   - Y′ = 2025-11-12 + 150 d (expert median) − 30 d (Investment programme for 2026-2027 approved by council, costs of new school/library building budgeted) = **2026-03-12**, interval 2025-12-27 … 2026-05-26, confidence 22%
   - CPV 45214200, 45262000 · Y searched by “Evijärvi”, “koulu”, “kirjasto”
+  - Place: Evijärvi, Järviseutu sub-region, South Ostrobothnia (city, geocoded from “Evijärvi”, 63.3671, 23.4769)
 - **Real tender Y:** — No match
   - Judge: None of the notices is from Evijärven kunta or concerns a school and library construction contract in Evijärvi; the only school-library notice is Helsinki's Malminkartano campus in a different city and buyer.
 
@@ -89,6 +94,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:06 UTC): Loviisan kaupunki will tender “Trunk sewer and water main extension serving the Nova Complex data centre site in Loviisa”
   - Y′ = 2025-12-19 + 210 d (expert median) = **2026-07-17**, interval 2026-04-18 … 2026-10-15, confidence 16%
   - CPV 45232000, 45231000 · Y searched by “Loviisa”, “Nova Complex”, “datakeskus”
+  - Place: Loviisa, Loviisa sub-region, Uusimaa (city, geocoded from “Loviisa”, 60.4570, 26.2256)
 - **Real tender Y:** — No match
   - Judge: None of the notices is a trunk sewer or water main construction tender for the Nova Complex data centre; the closest, the Loviisa aggregates framework (ted:685786-2026), is a materials supply contract for 2027-2031, not this project.
 
@@ -100,6 +106,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:05 UTC): Seinäjoen kaupunki will tender “Trunk sewer and water main extension and site preparation for the Pure DC data centre plot in Seinäjoki”
   - Y′ = 2026-04-10 + 240 d (expert median) − 30 d (Land sale signed and purchase price paid (EUR 3.87 million for 22.3 ha)) + 0 d (No stated construction start date or financing confirmed in signal) = **2026-11-06**, interval 2026-08-08 … 2027-02-04, confidence 18%
   - CPV 45232000, 45231000 · Y searched by “Seinäjoki”, “datakeskus”, “Pure DC”
+  - Place: Seinäjoki, Seinäjoki sub-region, South Ostrobothnia (city, geocoded from “Seinäjoki”, 62.7907, 22.8397)
 - **Real tender Y:** — No match
   - Judge: None of the notices covers the trunk sewer, water main or site preparation for the Pure DC data centre plot; the Seinäjoen kaupunki notices concern cleaning products, school furniture and a PIN for furniture, and the others are from different buyers on unrelated subjects.
 
@@ -111,6 +118,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:08 UTC): Helsingin kaupunki (Helsingin Vesi for water and sewer works) will tender “Trunk sewer and water main extension and site preparation to serve a data centre campus in Heikinlaakso, Helsinki”
   - Y′ = 2026-04-22 + 210 d (expert median) = **2026-11-18**, interval 2026-08-20 … 2027-02-16, confidence 11%
   - CPV 45232000, 45111000 · Y searched by “Heikinlaakso”, “Suurmetsä”
+  - Place: Helsinki, Helsinki sub-region, Uusimaa (city, geocoded from “Helsinki”, 60.1666, 24.9435)
 - **Real tender Y:** — No match
   - Judge: None of the notices covers a trunk sewer or water main extension or data centre site preparation in Heikinlaakso; the Kymp notices are for maintenance, marine services, artificial turf, a senior centre, and a metro station.
 
@@ -124,6 +132,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:07 UTC): Senaatti (Puolustuskiinteistöt) / Ministry of Defence will tender “Renovation works for two 1980s barracks in Sodankylä, Lapland, following the new giant barracks investment”
   - Y′ = 2026-04-02 + 150 d (expert median) − 30 d (Investment decided by defence minister in January 2026) + 0 d (New barracks construction already starting summer 2026, so renovation tender may be bundled or follow design work) + 60 d (Renovation only announced, not yet designed or financed in detail) = **2026-09-29**, interval 2026-07-16 … 2026-12-13, confidence 19%
   - CPV 45210000, 45262000 · Y searched by “Sodankylä”, “kasarmi”
+  - Place: Sodankylä, Northern Lapland, Lapland (city, geocoded from “Sodankylä”, 67.4190, 26.5902)
 - **Real tender Y:** — No match
   - Judge: None of the notices is from Senaatti or the Ministry of Defence about renovating Sodankylä barracks; the only Senaatti notice is an asphalting framework PIN, and the rest are from other buyers on unrelated subjects.
 
@@ -137,6 +146,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:07 UTC): Inarin Lapin Vesi Oy will tender “Mellanaava wastewater treatment plant renovation with nitrogen removal process upgrade”
   - Y′ = 2026-03-25 + 90 d (expert median) − 30 d (Environmental permit granted in December 2025 requiring nitrogen removal) + 45 d (Utility states baseline work starts first, tender follows afterwards (no financing or start date confirmed)) = **2026-07-08**, interval 2026-05-24 … 2026-08-22, confidence 22%
   - CPV 45252000, 45232000 · Y searched by “Mellanaava”, “Inari”, “jätevedenpuhdistamo”
+  - Place: Inari, Northern Lapland, Lapland (city, geocoded from “Inari”, 69.0635, 27.3187)
 - **Real tender Y:** — No match
   - Judge: None of the three notices come from Inarin Lapin Vesi Oy or concern the Mellanaava wastewater treatment plant renovation, so there is no matching predicted tender.
 
@@ -150,6 +160,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:09 UTC): Keski-Suomen hyvinvointialue (Keski-Suomi wellbeing services county) will tender “Construction of the new social and health centre (sotekeskus) in Jämsä, including building works and medical ventilation and gas systems”
   - Y′ = 2026-02-12 + 150 d (expert median) − 30 d (Loan funding authorised for the full project (over €34M, wholly loan-financed)) + 75 d (Design still at zoning-change stage and ministry approval still pending) + 60 d (Site is a leased former school plot from the city, not yet owned land) = **2026-09-25**, interval 2026-07-12 … 2026-12-09, confidence 22%
   - CPV 45215100, 45215110 · Y searched by “Jämsä”, “sotekeskus”, “Seppola”
+  - Place: Jämsä, Jämsä sub-region, Central Finland (city, geocoded from “Jämsä”, 61.8638, 25.1897)
 - **Real tender Y:** 🟡 Early: [ted:340804-2026](https://ted.europa.eu/en/notice/-/detail/340804-2026) (call for competition), 2026-05-19, Keski-Suomen hyvinvointialue/Tilapalvelut: “Finland – Construction work – Jämsän sosiaali- ja terveyskeskus, KVR-urakka”
   - Error y − Y′ = -129 days · lead from X: 96 days
   - Judge: The earliest notice from the same buyer (Keski-Suomen hyvinvointialue/Tilapalvelut) for the Jämsä social and health centre construction project is ted:340804-2026, published 2026-05-19, and the later ted:384395-2026 repeats the same project.
@@ -164,6 +175,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:15 UTC): Vantaan kaupunki (Vantaa city, tram project owner) will tender “Civil engineering, track and stop works for the Vantaa tram line, if a separate works tender is issued after the revised project plan”
   - Y′ = 2025-11-17 + 150 d (expert median) + 75 d (Tram already in construction through an alliance model, so a separate works tender may not follow) = **2026-06-30**, interval 2026-04-16 … 2026-09-13, confidence 3%
   - CPV 45234000, 45234115 · Y searched by “Vantaan ratikka”, “ratikka”
+  - Place: Vantaa, Helsinki sub-region, Uusimaa (city, geocoded from “Vantaa”, 60.2930, 25.0437)
 - **Real tender Y:** — No match
   - Judge: None of the notices concern civil engineering, track or stop works for the Vantaa tram line; they are telecom, electricity distribution, and fire-extinguisher procurements from different units or subjects.
 
@@ -175,6 +187,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:10 UTC): Turun kaupunki (City of Turku) will tender “Civil engineering, track and stop construction works for a Turku tram (raitiotie) line, if the city council approves the project”
   - Y′ = 2026-04-27 + 150 d (expert median) + 60 d (Council decision still pending and conditional on state aid, so project not yet funded) = **2026-11-23**, interval 2026-09-09 … 2027-02-06, confidence 9%
   - CPV 45234115, 45231000 · Y searched by “Turku”, “raitiotie”
+  - Place: Turku, Turku sub-region, Southwest Finland (city, geocoded from “Turku”, 60.4516, 22.2670)
 - **Real tender Y:** — No match
   - Judge: No notice is a new tender for Turku tram civil engineering, track and stop works: the Turun Raitiotie Oy item is an amendment to an existing alliance contract, the PIN covers tram vehicles, and the Väylävirasto port-railway relocation is a separate project.
 
@@ -186,6 +199,7 @@ Rules: signals X are published before C (checked by code against the source); fo
 - **Forecast Y′** (frozen 2026-11-29 06:34:13 UTC): Väylävirasto (Finnish Transport Infrastructure Agency) will tender “Construction works for the Liminka–Oulu railway double track”
   - Y′ = 2025-11-20 + 150 d (expert median) = **2026-04-19**, interval 2026-02-03 … 2026-07-03, confidence 12%
   - CPV 45234115, 45234000 · Y searched by “Liminka”, “Oulu”, “kaksoisraide”
+  - Place: Oulu, Oulu sub-region, North Ostrobothnia (city, geocoded from “Oulu region”, 65.0118, 25.4702)
 - **Real tender Y:** ✅ Hit: [ted:383178-2026](https://ted.europa.eu/en/notice/-/detail/383178-2026) (prior information notice), 2026-06-04, Väylävirasto: “Finland – Railway construction works – Kutsu markkinavuoropuheluun, Ratahanke Liminka-Oulu kaksoisraide”
   - Error y − Y′ = +46 days · lead from X: 196 days
   - Judge: This PIN from Väylävirasto announces market dialogue on the future design and construction contracts for the Liminka–Oulu double track, and it is the earliest notice for that project (dated 2026-06-04, before the 2026-09-08 call).

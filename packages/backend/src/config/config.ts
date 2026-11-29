@@ -89,6 +89,7 @@ export const config = {
     searchCacheDir: path.join(dataDir, 'cache', 'search'),
     pageCacheDir: path.join(dataDir, 'cache', 'pages'),
     tedCacheDir: path.join(dataDir, 'cache', 'ted'),
+    geoCacheDir: path.join(dataDir, 'cache', 'geo'),
   },
 };
 

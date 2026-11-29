@@ -12,6 +12,7 @@ export const RUN_STEPS: StepDef[] = [
   { id: 'research', label: 'Researcher: signals X before C' },
   { id: 'forecast', label: 'Forecaster: freeze Y′' },
   { id: 'validate', label: 'Validation against real tenders Y' },
+  { id: 'locate', label: 'Locate projects on the map' },
   { id: 'report', label: 'Report' },
 ];
 

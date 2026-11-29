@@ -2,6 +2,7 @@ import { useChat } from '@ai-sdk/react';
 import type {
   Forecast,
   Hypothesis,
+  MapPlace,
   Research,
   RunInput,
   RunStep,
@@ -29,6 +30,7 @@ export interface RunRecords {
   research: Research[];
   forecasts: Forecast[];
   validations: Validation[];
+  places: MapPlace[];
 }
 
 export interface RunState extends RunRecords {
@@ -74,6 +76,7 @@ export function useRun() {
       research: [],
       forecasts: [],
       validations: [],
+      places: [],
     };
     const steps = new Map<RunStep, StepState>(
       RUN_STEPS.map((s) => [
@@ -111,6 +114,9 @@ export function useRun() {
           break;
         case 'data-validation':
           records.validations.push(part.data);
+          break;
+        case 'data-place':
+          records.places.push(part.data);
           break;
       }
     }

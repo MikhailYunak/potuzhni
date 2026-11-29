@@ -1,6 +1,7 @@
 import type {
   Forecast,
   Hypothesis,
+  MapPlace,
   Research,
   RunInput,
   RunReport,
@@ -14,6 +15,7 @@ import { config } from '../config/config.js';
 import { tendersAfter } from '../dataset/tenders-after.js';
 import { forecastSignal } from './forecaster.js';
 import { generateHypotheses } from './generator.js';
+import { locateForecast } from './locate.js';
 import { researchHypothesis, SearchBudget } from './researcher.js';
 import { saveReport } from './store.js';
 import { errorText, mapPool, newId, now, withRetry } from './util.js';
@@ -28,9 +30,39 @@ export interface RunEmitter {
   run(update: RunUpdate): void;
   step(update: StepUpdate): void;
   hypothesis(record: Hypothesis): void;
+  place(record: MapPlace): void;
   research(record: Research): void;
   forecast(record: Forecast): void;
   validation(record: Validation): void;
+}
+
+/** Geocodes every forecast of a report into `report.places`. */
+export async function locatePlaces(
+  report: RunReport,
+  emit: Pick<RunEmitter, 'place'>,
+): Promise<void> {
+  const signals = new Map(
+    report.research.flatMap((r) => r.signals).map((s) => [s.id, s]),
+  );
+  const validations = new Map(report.validations.map((v) => [v.forecastId, v]));
+  report.places = [];
+  // Nominatim takes one request per second, so one forecast at a time.
+  for (const f of report.forecasts) {
+    try {
+      const place = await locateForecast(
+        f,
+        signals.get(f.signalId),
+        validations.get(f.id),
+        report.input,
+      );
+      if (place) {
+        report.places.push(place);
+        emit.place(place);
+      }
+    } catch {
+      // Geocoding is a nicety: a failure leaves the forecast off the map.
+    }
+  }
 }
 
 export function newRunId(): string {
@@ -52,6 +84,7 @@ export async function runPipeline(
     research: [],
     forecasts: [],
     validations: [],
+    places: [],
     costUsd: 0,
     error: null,
   };
@@ -231,7 +264,25 @@ export async function runPipeline(
       );
     }
 
-    // 5 · Report
+    // 5 · Locate the forecasts on the map (after validation: it does not
+    // change any forecast or verdict).
+    if (report.forecasts.length) {
+      step(
+        'locate',
+        'running',
+        `Locating ${report.forecasts.length} projects…`,
+      );
+      await locatePlaces(report, emit);
+      step(
+        'locate',
+        'done',
+        `${report.places.length} of ${report.forecasts.length} on the map`,
+      );
+    } else {
+      step('locate', 'skipped', 'No forecasts to locate');
+    }
+
+    // 6 · Report
     report.status = 'finished';
     report.finishedAt = now();
     await saveReport(report);

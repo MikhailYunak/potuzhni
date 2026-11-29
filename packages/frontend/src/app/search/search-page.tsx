@@ -97,6 +97,7 @@ export function SearchPage() {
               research={state.research}
               forecasts={state.forecasts}
               validations={state.validations}
+              places={state.places}
               researching={researching}
             />
           </div>

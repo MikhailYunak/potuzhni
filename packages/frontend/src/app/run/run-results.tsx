@@ -6,8 +6,17 @@ import type {
   Validation,
   Verdict,
 } from '@org/contracts';
-import { ArrowRight, ExternalLink, Loader2 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { ArrowRight, ExternalLink, Loader2, MapPin } from 'lucide-react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { RunRecords } from '@/lib/runs/use-run';
@@ -99,20 +108,63 @@ function ValidationLine({
   );
 }
 
-function ForecastBlock({
+/** Links the result list to the map: which forecasts have a point, which is selected. */
+interface LocateState {
+  located: ReadonlySet<string>;
+  selectedId: string | null;
+  onLocate: ((forecastId: string) => void) | null;
+}
+
+const LocateContext = createContext<LocateState>({
+  located: new Set(),
+  selectedId: null,
+  onLocate: null,
+});
+
+export function ForecastBlock({
   forecast,
   validation,
 }: {
   forecast: Forecast;
   validation: Validation | undefined;
 }) {
+  const { located, selectedId, onLocate } = useContext(LocateContext);
+  const selected = selectedId === forecast.id;
+  const ref = useRef<HTMLDivElement>(null);
+
+  // A marker clicked on the map brings its card into view.
+  useEffect(() => {
+    if (selected) {
+      ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, [selected]);
+
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-accent/30 bg-accent/5 p-3">
+    <div
+      ref={ref}
+      className={cn(
+        'flex flex-col gap-2 rounded-md border border-accent/30 bg-accent/5 p-3 transition-shadow',
+        selected && 'ring-2 ring-accent',
+      )}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <Eyebrow>Forecast Y′ · frozen {forecast.ts.slice(11, 16)} UTC</Eyebrow>
-        <span className="font-mono text-xs text-muted-foreground">
-          confidence {pct(forecast.confidence)}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs text-muted-foreground">
+            confidence {pct(forecast.confidence)}
+          </span>
+          {onLocate && located.has(forecast.id) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-2 text-xs"
+              onClick={() => onLocate(forecast.id)}
+            >
+              <MapPin className="size-3" />
+              Show on map
+            </Button>
+          )}
+        </div>
       </div>
       <p className="text-sm">
         <strong className="font-semibold">{forecast.buyer}</strong>:{' '}
@@ -152,6 +204,29 @@ function ForecastBlock({
   );
 }
 
+/** A signal X: its date, organisation, linked title and quote. */
+export function SignalQuote({ signal }: { signal: Signal }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <Eyebrow>Signal X</Eyebrow>
+        <span className="font-mono text-xs text-foreground">
+          x = {signal.date}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {signal.company} · {signal.place}
+        </span>
+      </div>
+      <p className="text-sm font-medium">
+        <SourceLink url={signal.url}>{signal.title}</SourceLink>
+      </p>
+      <blockquote className="border-l-2 border-border pl-3 text-sm italic text-muted-foreground">
+        “{signal.quote}”
+      </blockquote>
+    </div>
+  );
+}
+
 function SignalBlock({
   signal,
   forecast,
@@ -163,23 +238,7 @@ function SignalBlock({
 }) {
   return (
     <li className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <Eyebrow>Signal X</Eyebrow>
-          <span className="font-mono text-xs text-foreground">
-            x = {signal.date}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {signal.company} · {signal.place}
-          </span>
-        </div>
-        <p className="text-sm font-medium">
-          <SourceLink url={signal.url}>{signal.title}</SourceLink>
-        </p>
-        <blockquote className="border-l-2 border-border pl-3 text-sm italic text-muted-foreground">
-          “{signal.quote}”
-        </blockquote>
-      </div>
+      <SignalQuote signal={signal} />
       {forecast && (
         <ForecastBlock forecast={forecast} validation={validation} />
       )}
@@ -305,6 +364,10 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 interface RunResultsProps extends RunRecords {
   /** True while research is still going: unresearched cards say so. */
   researching?: boolean;
+  /** The forecast selected on the map, highlighted and scrolled to. */
+  selectedId?: string | null;
+  /** Shows a forecast on the map; without it there is no map button. */
+  onLocate?: (forecastId: string) => void;
 }
 
 /** The chain hypothesis → signal X → forecast Y′ → real tender Y, per hypothesis. */
@@ -313,8 +376,19 @@ export function RunResults({
   research,
   forecasts,
   validations,
+  places,
   researching = false,
+  selectedId = null,
+  onLocate,
 }: RunResultsProps) {
+  const locate = useMemo<LocateState>(
+    () => ({
+      located: new Set(places.map((p) => p.forecastId)),
+      selectedId,
+      onLocate: onLocate ?? null,
+    }),
+    [places, selectedId, onLocate],
+  );
   const [filter, setFilter] = useState<'kept' | 'all'>('all');
   const researchBy = new Map(research.map((r) => [r.hypothesisId, r]));
   const forecastBy = new Map(forecasts.map((f) => [f.signalId, f]));
@@ -341,50 +415,54 @@ export function RunResults({
   if (!hypotheses.length) return null;
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <Stat label="Hypotheses" value={hypotheses.length} />
-        <Stat
-          label="Kept"
-          value={`${research.filter((r) => r.kept).length}/${research.length}`}
-        />
-        <Stat
-          label="Signals X"
-          value={research.reduce((n, r) => n + r.signals.length, 0)}
-        />
-        <Stat label="Forecasts Y′" value={forecasts.length} />
-        <Stat label="Matched Y" value={`${matchedCount} (${hits} hit)`} />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">Hypotheses and their evidence</h2>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          variant="outline"
-          value={filter}
-          onValueChange={(v) => v && setFilter(v as 'kept' | 'all')}
-        >
-          <ToggleGroupItem value="all">All</ToggleGroupItem>
-          <ToggleGroupItem value="kept">Kept</ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-      <div className="flex flex-col gap-3">
-        {shown.map((h) => (
-          <HypothesisCard
-            key={h.id}
-            hypothesis={h}
-            research={researchBy.get(h.id)}
-            forecasts={forecastBy}
-            validations={validationBy}
-            researching={researching}
+    <LocateContext.Provider value={locate}>
+      <section className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <Stat label="Hypotheses" value={hypotheses.length} />
+          <Stat
+            label="Kept"
+            value={`${research.filter((r) => r.kept).length}/${research.length}`}
           />
-        ))}
-        {!shown.length && (
-          <p className="text-sm text-muted-foreground">
-            No hypothesis was kept.
-          </p>
-        )}
-      </div>
-    </section>
+          <Stat
+            label="Signals X"
+            value={research.reduce((n, r) => n + r.signals.length, 0)}
+          />
+          <Stat label="Forecasts Y′" value={forecasts.length} />
+          <Stat label="Matched Y" value={`${matchedCount} (${hits} hit)`} />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">
+            Hypotheses and their evidence
+          </h2>
+          <ToggleGroup
+            type="single"
+            size="sm"
+            variant="outline"
+            value={filter}
+            onValueChange={(v) => v && setFilter(v as 'kept' | 'all')}
+          >
+            <ToggleGroupItem value="all">All</ToggleGroupItem>
+            <ToggleGroupItem value="kept">Kept</ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        <div className="flex flex-col gap-3">
+          {shown.map((h) => (
+            <HypothesisCard
+              key={h.id}
+              hypothesis={h}
+              research={researchBy.get(h.id)}
+              forecasts={forecastBy}
+              validations={validationBy}
+              researching={researching}
+            />
+          ))}
+          {!shown.length && (
+            <p className="text-sm text-muted-foreground">
+              No hypothesis was kept.
+            </p>
+          )}
+        </div>
+      </section>
+    </LocateContext.Provider>
   );
 }

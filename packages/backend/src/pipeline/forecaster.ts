@@ -36,6 +36,20 @@ const PlanSchema = z.object({
     .describe(
       '1–3 distinctive words that a tender notice for this project would contain: the site, district or project name (e.g. "Kaukajärvi"), not generic words.',
     ),
+  place: z
+    .object({
+      city: z
+        .string()
+        .describe(
+          'The municipality or city where the project is, e.g. "Padasjoki".',
+        ),
+      address: z
+        .string()
+        .describe(
+          'The street address, site or district the source names (e.g. "Pappilanmäki"), else "".',
+        ),
+    })
+    .describe('Where the project is, from the signal.'),
   kind: z
     .enum(MILESTONE_KINDS)
     .describe('The kind of event X, to pick the historical delay.'),
@@ -151,6 +165,12 @@ If the source states when the purchase, construction or tender will happen, give
       .map((k) => k.trim())
       .filter(Boolean)
       .slice(0, 3),
+    place: plan.place.city.trim()
+      ? {
+          city: plan.place.city.trim(),
+          address: plan.place.address.trim() || null,
+        }
+      : null,
     kind: plan.kind,
     signalDate: signal.date,
     baseDelayDays: stated ? daysBetween(signal.date, stated.date) : base,

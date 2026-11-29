@@ -57,6 +57,7 @@ export async function tendersAfter(
       cpv: Array.isArray(row.cpv)
         ? row.cpv.map((c) => String(c).slice(0, 8))
         : [],
+      city: null,
     }));
   } finally {
     connection.closeSync();

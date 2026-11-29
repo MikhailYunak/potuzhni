@@ -30,6 +30,7 @@ export const RunStepSchema = z.enum([
   'research',
   'forecast',
   'validate',
+  'locate',
   'report',
 ]);
 export type RunStep = z.infer<typeof RunStepSchema>;
@@ -122,6 +123,16 @@ export const ForecastSchema = z.object({
   cpv: z.array(z.string()),
   /** Words naming the project or site, frozen with Y′ to look for Y by. */
   keywords: z.array(z.string()).default([]),
+  /** Where the project is, as the source names it. */
+  place: z
+    .object({
+      /** Municipality or city. */
+      city: z.string(),
+      /** Street address, site or district, when the source names one. */
+      address: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
   /** The kind of event X (milestone), which picks the delay. */
   kind: z.string().default('other'),
   /** x, copied from the signal. */
@@ -170,6 +181,8 @@ export const NoticeSchema = z.object({
   date: isoDate,
   url: z.string().nullable(),
   cpv: z.array(z.string()),
+  /** The buyer's city (TED), if known. */
+  city: z.string().nullable().default(null),
 });
 export type Notice = z.infer<typeof NoticeSchema>;
 
@@ -191,6 +204,32 @@ export const ValidationSchema = z.object({
 });
 export type Validation = z.infer<typeof ValidationSchema>;
 
+export const GeoPrecisionSchema = z.enum([
+  'address',
+  'city',
+  'region',
+  'country',
+]);
+export type GeoPrecision = z.infer<typeof GeoPrecisionSchema>;
+
+/**
+ * 5 · Locate: where a forecast's project is on the map, geocoded from the
+ * names in the run (OpenStreetMap Nominatim), never hard-coded.
+ */
+export const MapPlaceSchema = z.object({
+  forecastId: z.string(),
+  /** The text that was geocoded, e.g. "Pappilanmäki, Padasjoki". */
+  query: z.string(),
+  /** The place as OpenStreetMap names it, shortened. */
+  label: z.string(),
+  lat: z.number(),
+  lon: z.number(),
+  /** How exact the point is: the most specific name that was found. */
+  precision: GeoPrecisionSchema,
+  ts: timestamp,
+});
+export type MapPlace = z.infer<typeof MapPlaceSchema>;
+
 /** `GET /api/runs/:id`: everything a run produced, saved as it goes. */
 export const RunReportSchema = z.object({
   runId: z.string(),
@@ -202,6 +241,8 @@ export const RunReportSchema = z.object({
   research: z.array(ResearchSchema),
   forecasts: z.array(ForecastSchema),
   validations: z.array(ValidationSchema),
+  /** Map points of the forecasts (older runs have none). */
+  places: z.array(MapPlaceSchema).default([]),
   /** OpenRouter cost in USD. */
   costUsd: z.number(),
   error: z.string().nullable(),
@@ -241,4 +282,5 @@ export type RunDataParts = {
   research: Research;
   forecast: Forecast;
   validation: Validation;
+  place: MapPlace;
 };
