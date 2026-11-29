@@ -65,8 +65,8 @@ interface TenderMapProps {
   actions?: ReactNode;
   /** A group of forecasts to frame and ring (e.g. a clicked hypothesis). */
   focus?: MapFocus | null;
-  /** C of the run, for the forecast time line in the sidebar. */
-  asOf?: string | null;
+  /** C for the forecast time line in the sidebar: one run's, or per point. */
+  asOf?: string | null | ((point: ResultPoint) => string | null);
   /** Buttons for the selected forecast's sidebar. */
   sidebarActions?: (point: ResultPoint) => ReactNode;
 }
@@ -323,7 +323,7 @@ export function TenderMap({
       {selected && (
         <TenderSidebar
           point={selected}
-          asOf={asOf}
+          asOf={typeof asOf === 'function' ? asOf(selected) : asOf}
           actions={sidebarActions?.(selected)}
           onClose={() => onSelect(null)}
         />

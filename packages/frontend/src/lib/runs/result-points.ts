@@ -1,4 +1,5 @@
 import type {
+  Favorite,
   Forecast,
   Hypothesis,
   MapPlace,
@@ -62,6 +63,32 @@ export function resultPoints(records: RunRecords): ResultPoint[] {
         signal: signals.get(forecast.signalId),
         hypothesis: hypotheses.get(forecast.hypothesisId),
         validation: validations.get(forecast.id),
+        place,
+        lat: place.lat + radius * Math.sin(angle),
+        lon: place.lon + radius * Math.cos(angle) * 2,
+      },
+    ];
+  });
+}
+
+/** Points from saved favorites; the point id is the favorite id. */
+export function favoritePoints(favorites: readonly Favorite[]): ResultPoint[] {
+  const atSpot = new Map<string, number>();
+  return favorites.flatMap((fav) => {
+    if (!fav.place) return [];
+    const { place } = fav;
+    const spot = `${place.lat.toFixed(3)},${place.lon.toFixed(3)}`;
+    const n = atSpot.get(spot) ?? 0;
+    atSpot.set(spot, n + 1);
+    const angle = n * 2.4;
+    const radius = n ? 0.012 * Math.sqrt(n) : 0;
+    return [
+      {
+        id: fav.id,
+        forecast: fav.forecast,
+        signal: fav.signal ?? undefined,
+        hypothesis: fav.hypothesis ?? undefined,
+        validation: fav.validation ?? undefined,
         place,
         lat: place.lat + radius * Math.sin(angle),
         lon: place.lon + radius * Math.cos(angle) * 2,
